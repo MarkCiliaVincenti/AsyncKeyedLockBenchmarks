@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1794655324023,
+  "lastUpdate": 1796552934165,
   "repoUrl": "https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks",
   "entries": {
     "Benchmark.Net Benchmark": [
@@ -45330,6 +45330,732 @@ window.BENCHMARK_DATA = {
             "value": 2981092519.2,
             "unit": "ns",
             "range": "± 25574650.888412833"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "markciliavincenti@gmail.com",
+            "name": "Mark Cilia Vincenti",
+            "username": "MarkCiliaVincenti"
+          },
+          "committer": {
+            "email": "markciliavincenti@gmail.com",
+            "name": "Mark Cilia Vincenti",
+            "username": "MarkCiliaVincenti"
+          },
+          "distinct": true,
+          "id": "18e0fd856bbf2181f76ce24b3f2a724e2fd46057",
+          "message": "Bump KeyedSemaphores to 7.0.0",
+          "timestamp": "2026-12-06T09:22:46+01:00",
+          "tree_id": "771c8fa9ba357d1109eff112f1d5c32afa355901",
+          "url": "https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/commit/18e0fd856bbf2181f76ce24b3f2a724e2fd46057"
+        },
+        "date": 1796552933610,
+        "tool": "benchmarkdotnet",
+        "benches": [
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 0, Setting: (200, 100))",
+            "value": 9653645.02020202,
+            "unit": "ns",
+            "range": "± 753881.4361835035"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 0, Setting: (200, 100))",
+            "value": 9451812.25,
+            "unit": "ns",
+            "range": "± 855788.9815892485"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 0, Setting: (200, 100))",
+            "value": 6581608.22,
+            "unit": "ns",
+            "range": "± 505799.89350883325"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 0, Setting: (200, 100))",
+            "value": 11505376.79,
+            "unit": "ns",
+            "range": "± 874023.2248143031"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 0, Setting: (200, 100))",
+            "value": 7172106.775510204,
+            "unit": "ns",
+            "range": "± 639586.3171200638"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 0, Setting: (200, 100))",
+            "value": 6658296.59,
+            "unit": "ns",
+            "range": "± 539391.7033021679"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 0, Setting: (200, 100))",
+            "value": 11242894.75,
+            "unit": "ns",
+            "range": "± 800924.313953274"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 0, Setting: (200, 100))",
+            "value": 9421291.53,
+            "unit": "ns",
+            "range": "± 779159.7941049872"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 0, Setting: (200, 100))",
+            "value": 9288832.775510205,
+            "unit": "ns",
+            "range": "± 591766.2706048023"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 0, Setting: (200, 100))",
+            "value": 7059424.99,
+            "unit": "ns",
+            "range": "± 556761.4568461473"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 0, Setting: (200, 100))",
+            "value": 9597382.92,
+            "unit": "ns",
+            "range": "± 760683.8334104875"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 0, Setting: (200, 100))",
+            "value": 11487369.17,
+            "unit": "ns",
+            "range": "± 872112.3296640647"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 0, Setting: (200, 100))",
+            "value": 11538155.929292928,
+            "unit": "ns",
+            "range": "± 734632.6515771477"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1707918721,
+            "unit": "ns",
+            "range": "± 21192361.829260524"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1817604100.6666667,
+            "unit": "ns",
+            "range": "± 28569882.07852713"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1294695523.15,
+            "unit": "ns",
+            "range": "± 29101914.06931192"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 2006898334.2631578,
+            "unit": "ns",
+            "range": "± 44513190.8501664"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1444502037.9333334,
+            "unit": "ns",
+            "range": "± 24957337.307755858"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1345678098.8888888,
+            "unit": "ns",
+            "range": "± 28097968.346938267"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 2022482036.3076923,
+            "unit": "ns",
+            "range": "± 14352834.353115099"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1783669524.0588236,
+            "unit": "ns",
+            "range": "± 34511730.59122938"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1892635269.590909,
+            "unit": "ns",
+            "range": "± 44535775.136413425"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1504090440.025,
+            "unit": "ns",
+            "range": "± 52647753.492223985"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 1904927077.3125,
+            "unit": "ns",
+            "range": "± 73620574.89156651"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 2112229802,
+            "unit": "ns",
+            "range": "± 39139132.73060436"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 0, Setting: (200, 10000))",
+            "value": 2003576869.8461537,
+            "unit": "ns",
+            "range": "± 53485497.121849716"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 841110794,
+            "unit": "ns",
+            "range": "± 10466775.655676777"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 889068968.8235294,
+            "unit": "ns",
+            "range": "± 17712086.819627568"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 771581288.1904762,
+            "unit": "ns",
+            "range": "± 17804503.392158553"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 1026751707.9333333,
+            "unit": "ns",
+            "range": "± 14206472.527365513"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 794167979.8,
+            "unit": "ns",
+            "range": "± 14192055.214939658"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 727101667.8421053,
+            "unit": "ns",
+            "range": "± 15594130.671500014"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 943166964,
+            "unit": "ns",
+            "range": "± 12895545.793995252"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 981960682.4126984,
+            "unit": "ns",
+            "range": "± 44930364.08478866"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 961717248.96,
+            "unit": "ns",
+            "range": "± 64014951.63420817"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 861898929.6222222,
+            "unit": "ns",
+            "range": "± 32089968.577579405"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 933220038.4337349,
+            "unit": "ns",
+            "range": "± 49699839.51773193"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 1058690815.4666667,
+            "unit": "ns",
+            "range": "± 16627479.814574178"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 0, Setting: (10000, 100))",
+            "value": 998033987.0277778,
+            "unit": "ns",
+            "range": "± 33189222.12059699"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 1, Setting: (200, 100))",
+            "value": 22509737.02,
+            "unit": "ns",
+            "range": "± 2212809.305239898"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 1, Setting: (200, 100))",
+            "value": 23140400.3,
+            "unit": "ns",
+            "range": "± 1905997.2236048356"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 1, Setting: (200, 100))",
+            "value": 19285194.26,
+            "unit": "ns",
+            "range": "± 1806327.375801852"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 1, Setting: (200, 100))",
+            "value": 25047628.53,
+            "unit": "ns",
+            "range": "± 2198519.148838202"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 1, Setting: (200, 100))",
+            "value": 18887525.79,
+            "unit": "ns",
+            "range": "± 1812988.8594735153"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 1, Setting: (200, 100))",
+            "value": 18206915.03,
+            "unit": "ns",
+            "range": "± 1809639.7400941632"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 1, Setting: (200, 100))",
+            "value": 23488199.33,
+            "unit": "ns",
+            "range": "± 2228808.9304763777"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 1, Setting: (200, 100))",
+            "value": 21889378.33,
+            "unit": "ns",
+            "range": "± 1486611.0181845813"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 1, Setting: (200, 100))",
+            "value": 21073419.484848484,
+            "unit": "ns",
+            "range": "± 2115253.014564328"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 1, Setting: (200, 100))",
+            "value": 19524708.32,
+            "unit": "ns",
+            "range": "± 1872669.5862422027"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 1, Setting: (200, 100))",
+            "value": 22814725.888888888,
+            "unit": "ns",
+            "range": "± 2144947.2254497237"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 1, Setting: (200, 100))",
+            "value": 29753071.05,
+            "unit": "ns",
+            "range": "± 2889100.569661127"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 1, Setting: (200, 100))",
+            "value": 24875765.14,
+            "unit": "ns",
+            "range": "± 2076039.119262944"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3058154481.6,
+            "unit": "ns",
+            "range": "± 66918694.38181102"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3110890323.785714,
+            "unit": "ns",
+            "range": "± 21851773.274116132"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 2714765114.214286,
+            "unit": "ns",
+            "range": "± 39136241.36126643"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3302510075.071429,
+            "unit": "ns",
+            "range": "± 31585264.83857406"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 2808110347.785714,
+            "unit": "ns",
+            "range": "± 35589045.305787936"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 2651021985.428571,
+            "unit": "ns",
+            "range": "± 25105896.899737496"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3259478285.285714,
+            "unit": "ns",
+            "range": "± 45231502.9985324"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 2961599821.8,
+            "unit": "ns",
+            "range": "± 19029747.53403255"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3117213582.3076925,
+            "unit": "ns",
+            "range": "± 15167374.69619581"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3029404079.7727275,
+            "unit": "ns",
+            "range": "± 72601017.68326445"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3274625954.714286,
+            "unit": "ns",
+            "range": "± 52707822.596384674"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3190129703.928571,
+            "unit": "ns",
+            "range": "± 35018276.59819583"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 1, Setting: (200, 10000))",
+            "value": 3348261963.857143,
+            "unit": "ns",
+            "range": "± 34478077.50622152"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1583747389.1666667,
+            "unit": "ns",
+            "range": "± 40823152.41261046"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1536717132.5333333,
+            "unit": "ns",
+            "range": "± 17310948.37656575"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1397213593.2,
+            "unit": "ns",
+            "range": "± 22449809.915778346"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1747169523.0714285,
+            "unit": "ns",
+            "range": "± 25450131.91659671"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1606010933.04,
+            "unit": "ns",
+            "range": "± 42822477.25976093"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1431682911.5384614,
+            "unit": "ns",
+            "range": "± 17406442.020096697"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1606729124,
+            "unit": "ns",
+            "range": "± 20148183.29135915"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1484691926.9285715,
+            "unit": "ns",
+            "range": "± 20771954.569741596"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1621446305,
+            "unit": "ns",
+            "range": "± 19442151.833665792"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1509237513.7333333,
+            "unit": "ns",
+            "range": "± 14923941.206486357"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1620958422.3333333,
+            "unit": "ns",
+            "range": "± 12413608.627810411"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1703005071.5,
+            "unit": "ns",
+            "range": "± 48474381.01041523"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 1, Setting: (10000, 100))",
+            "value": 1689438235.4666667,
+            "unit": "ns",
+            "range": "± 18806637.662641197"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 5, Setting: (200, 100))",
+            "value": 70088622.20481928,
+            "unit": "ns",
+            "range": "± 3714084.063789745"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 5, Setting: (200, 100))",
+            "value": 70674073.39393939,
+            "unit": "ns",
+            "range": "± 4656301.782076324"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 5, Setting: (200, 100))",
+            "value": 67122374.44444445,
+            "unit": "ns",
+            "range": "± 4700290.947128619"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 5, Setting: (200, 100))",
+            "value": 72258991.47959183,
+            "unit": "ns",
+            "range": "± 5571380.762748307"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 5, Setting: (200, 100))",
+            "value": 72152767.75,
+            "unit": "ns",
+            "range": "± 4601213.760948713"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 5, Setting: (200, 100))",
+            "value": 67029849.16161616,
+            "unit": "ns",
+            "range": "± 4043797.529284628"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 5, Setting: (200, 100))",
+            "value": 80820138.23232323,
+            "unit": "ns",
+            "range": "± 7738844.556910968"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 5, Setting: (200, 100))",
+            "value": 72124522.24242425,
+            "unit": "ns",
+            "range": "± 4467848.265382265"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 5, Setting: (200, 100))",
+            "value": 70353466.49,
+            "unit": "ns",
+            "range": "± 4952158.879349555"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 5, Setting: (200, 100))",
+            "value": 67864511,
+            "unit": "ns",
+            "range": "± 5071474.345955108"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 5, Setting: (200, 100))",
+            "value": 76476604.45238096,
+            "unit": "ns",
+            "range": "± 4069486.9783373927"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 5, Setting: (200, 100))",
+            "value": 71065850.26530612,
+            "unit": "ns",
+            "range": "± 4447161.457190345"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 5, Setting: (200, 100))",
+            "value": 73363091.02,
+            "unit": "ns",
+            "range": "± 6312076.25007804"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 8088138946.333333,
+            "unit": "ns",
+            "range": "± 133996407.77339159"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 8706241790.733334,
+            "unit": "ns",
+            "range": "± 148946917.31014115"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 7464503703.8,
+            "unit": "ns",
+            "range": "± 90223474.53937885"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 7628271099.066667,
+            "unit": "ns",
+            "range": "± 127104024.05377226"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 8179510446.857142,
+            "unit": "ns",
+            "range": "± 97277121.05335784"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 7586678124.4,
+            "unit": "ns",
+            "range": "± 121805652.47057751"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 7381089237.230769,
+            "unit": "ns",
+            "range": "± 70876847.1816508"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 7955594771,
+            "unit": "ns",
+            "range": "± 48584600.04063414"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 8243549401.4,
+            "unit": "ns",
+            "range": "± 152717618.12086055"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 7300355605.846154,
+            "unit": "ns",
+            "range": "± 54321670.72949057"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 8152219128.4,
+            "unit": "ns",
+            "range": "± 130632564.41668409"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 7693180828.692307,
+            "unit": "ns",
+            "range": "± 70427562.25893956"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 5, Setting: (200, 10000))",
+            "value": 8017648979.4,
+            "unit": "ns",
+            "range": "± 144177487.0088622"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLock(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 4042668827.193548,
+            "unit": "ns",
+            "range": "± 121473334.76555358"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyedLockNoPooling(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 3767921847.857143,
+            "unit": "ns",
+            "range": "± 36781359.972685724"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncKeyedLock(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 3541353491.230769,
+            "unit": "ns",
+            "range": "± 30477990.870715115"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLockFromImageSharpWeb(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 4006906899.977778,
+            "unit": "ns",
+            "range": "± 150970773.80349755"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncKeyLock(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 4052390293.5,
+            "unit": "ns",
+            "range": "± 46788372.489217505"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphores(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 3633874331.571429,
+            "unit": "ns",
+            "range": "± 36183725.08191353"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.KeyedSemaphoresDictionary(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 3839851879.2941175,
+            "unit": "ns",
+            "range": "± 74926137.68204862"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.AsyncDuplicateLock(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 3674787292.214286,
+            "unit": "ns",
+            "range": "± 44353052.19105008"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.TheodorZoulias(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 3781231253.5,
+            "unit": "ns",
+            "range": "± 54679521.334906094"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StripedAsyncLock(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 4117999333.9375,
+            "unit": "ns",
+            "range": "± 80388672.24592888"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.NeoSmart(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 3972303922.611111,
+            "unit": "ns",
+            "range": "± 83382151.77200331"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.DaoIndividualLock(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 4143928613.1875,
+            "unit": "ns",
+            "range": "± 79265081.62036541"
+          },
+          {
+            "name": "AsyncKeyedLockBenchmarks.Benchmarks.StlFusionAsyncLockSet(GuidReversals: 5, Setting: (10000, 100))",
+            "value": 4052492699.785714,
+            "unit": "ns",
+            "range": "± 35064113.22922609"
           }
         ]
       }
