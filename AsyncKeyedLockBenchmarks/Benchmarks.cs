@@ -22,7 +22,7 @@ namespace AsyncKeyedLockBenchmarks
 
                 string[] targetVersions = [
                     "8.1.3",
-                    "8.1.4-alpha"
+                    "8.1.4-rc"
                 ];
 
                 AddJob(Job.MediumRun
