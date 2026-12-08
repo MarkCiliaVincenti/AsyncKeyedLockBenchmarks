@@ -21,8 +21,8 @@ namespace AsyncKeyedLockBenchmarks
                 var baseJob = Job.Default;
 
                 string[] targetVersions = [
-                    "8.1.2",
-                    "8.1.3-preview"
+                    "8.1.3",
+                    "8.1.4-alpha"
                 ];
 
                 AddJob(Job.MediumRun
@@ -134,6 +134,47 @@ namespace AsyncKeyedLockBenchmarks
 #pragma warning restore CS8604 // Possible null reference argument.
         }
         #endregion AsyncKeyedLock
+
+        #region AsyncKeyedLockDefaultSettings
+        public AsyncKeyedLocker<string>? AsyncKeyedLockerDefaultSettings { get; set; }
+        public ParallelQuery<Task>? AsyncKeyedLockerTasksDefaultSettings { get; set; }
+
+        [IterationSetup(Target = nameof(AsyncKeyedLockDefaultSettings))]
+        public void SetupAsyncKeyedLockDefaultSettings()
+        {
+            if (Setting.NumberOfLocks != Setting.Contention)
+            {
+                AsyncKeyedLockerDefaultSettings = new AsyncKeyedLocker<string>();
+                AsyncKeyedLockerTasksDefaultSettings = ShuffledIntegers
+                    .Select(async i =>
+                    {
+                        var key = (i % Setting.NumberOfLocks).ToString();
+
+                        using (var myLock = await AsyncKeyedLockerDefaultSettings.LockAsync(key).ConfigureAwait(false))
+                        {
+                            Operation();
+                        }
+
+                        await Task.Yield();
+                    }).AsParallel();
+            }
+        }
+
+        [IterationCleanup(Target = nameof(AsyncKeyedLockDefaultSettings))]
+        public void CleanupAsyncKeyedLockDefaultSettings()
+        {
+            AsyncKeyedLockerDefaultSettings = null;
+            AsyncKeyedLockerTasksDefaultSettings = null;
+        }
+
+        [Benchmark(Description = "AsyncKeyedLocker with default settings")]
+        public async Task AsyncKeyedLockDefaultSettings()
+        {
+#pragma warning disable CS8604 // Possible null reference argument.
+            await RunTests(AsyncKeyedLockerTasksDefaultSettings).ConfigureAwait(false);
+#pragma warning restore CS8604 // Possible null reference argument.
+        }
+        #endregion AsyncKeyedLockDefaultSettings
 
         #region AsyncKeyedLockNoPooling
         public AsyncKeyedLocker<string>? AsyncKeyedLockerNoPooling { get; set; }
