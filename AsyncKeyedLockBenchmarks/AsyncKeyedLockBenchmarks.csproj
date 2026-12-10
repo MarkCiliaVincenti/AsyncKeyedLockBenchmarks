@@ -6,7 +6,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<Features>$(Features);runtime-async=on</Features>
-		<AsyncKeyedLockVersion Condition="'$(AsyncKeyedLockVersion)' == ''">8.1.3</AsyncKeyedLockVersion>
+		<AsyncKeyedLockVersion Condition="'$(AsyncKeyedLockVersion)' == ''">8.1.5</AsyncKeyedLockVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
