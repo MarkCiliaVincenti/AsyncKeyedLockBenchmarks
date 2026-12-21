@@ -22,6 +22,11 @@ namespace AsyncKeyedLockBenchmarks
             public MemoryConfig()
             {
                 AddDiagnoser(MemoryDiagnoser.Default);
+                if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
+                    Environment.GetEnvironmentVariable("BENCHMARK_FILTER") is string filter)
+                {
+                    AddFilter(new BenchmarkDotNet.Filters.GlobFilter([filter]));
+                }
             }
         }
 
