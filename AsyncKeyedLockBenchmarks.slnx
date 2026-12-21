@@ -1,5 +1,5 @@
 <Solution>
-  <Folder Name="/Solution Items/">
+  <Folder Name="/Workflows/">
     <File Path=".github/workflows/comparison.yml" />
   </Folder>
   <Project Path="AsyncKeyedLockBenchmarks/AsyncKeyedLockBenchmarks.csproj" />

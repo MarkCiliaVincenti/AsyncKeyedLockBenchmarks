@@ -18,7 +18,10 @@ namespace AsyncKeyedLockBenchmarks
             {
                 string[] targetVersions = [
                     "8.1.7",
-                    "9.0.0-alpha.1"
+                    "9.0.0-alpha.1",
+                    "9.0.0-alpha.2",
+                    "9.0.0-alpha.3",
+                    "9.0.0-alpha.4"
                 ];
 
                 AddJob(Job.MediumRun
