@@ -18,10 +18,9 @@ namespace AsyncKeyedLockBenchmarks
             {
                 string[] targetVersions = [
                     "8.1.7",
-                    "9.0.0-alpha.1",
                     "9.0.0-alpha.2",
-                    "9.0.0-alpha.3",
-                    "9.0.0-alpha.4"
+                    "9.0.0-alpha.5",
+                    "9.0.0-alpha.6"
                 ];
 
                 AddJob(Job.MediumRun
@@ -51,6 +50,7 @@ namespace AsyncKeyedLockBenchmarks
         };
 
         [Params(0, 1, 5)] public int GuidReversals { get; set; }
+        [Params(false, true)] public bool NewStringPerLock { get; set; }
 
         private string[][] _workerKeys = null!;
         private AsyncKeyedLocker<string> _locker = null!;
@@ -103,7 +103,8 @@ namespace AsyncKeyedLockBenchmarks
             {
                 for (int i = 0; i < keys.Length; i++)
                 {
-                    using var releaser = await acquire(keys[i]).ConfigureAwait(false);
+                    var key = NewStringPerLock ? new string(keys[i].AsSpan()) : keys[i];
+                    using var releaser = await acquire(key).ConfigureAwait(false);
                     if (i == 0)
                     {
                         await start.Task.ConfigureAwait(false);
