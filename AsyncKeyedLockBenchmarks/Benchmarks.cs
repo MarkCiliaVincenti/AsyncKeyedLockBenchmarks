@@ -1,45 +1,15 @@
 using AsyncKeyedLock;
 using BenchmarkDotNet.Attributes;
-using BenchmarkDotNet.Configs;
-using BenchmarkDotNet.Jobs;
 using DeterministicGuids;
 
 namespace AsyncKeyedLockBenchmarks
 {
-    [Config(typeof(Config))]
+    [MediumRunJob]
     [MemoryDiagnoser]
     [JsonExporterAttribute.Full]
     [JsonExporterAttribute.FullCompressed]
     public class Benchmarks
     {
-        private class Config : ManualConfig
-        {
-            public Config()
-            {
-                string[] targetVersions = [
-                    "8.1.7",
-                    "9.0.0-alpha.2",
-                    "9.0.0-alpha.5",
-                    "9.0.0-alpha.6"
-                ];
-
-                AddJob(Job.MediumRun
-                    .WithMsBuildArguments($"/p:AsyncKeyedLockVersion={targetVersions[0]}")
-                    .WithId($"v{targetVersions[0]}")
-                    .WithBaseline(true) // Set the first target version as the baseline
-                );
-
-                for (int i = 1; i < targetVersions.Length; i++)
-                {
-                    AddJob(Job.MediumRun
-                        .WithMsBuildArguments($"/p:AsyncKeyedLockVersion={targetVersions[i]}")
-                        .WithId($"v{targetVersions[i]}")
-                    );
-                }
-            }
-        }
-
-
         [ParamsSource(nameof(Configurations))]
         public (int NumberOfLocks, int Contention) Setting { get; set; }
         public (int NumberOfLocks, int Contention)[] Configurations { get; } =
@@ -113,31 +83,37 @@ namespace AsyncKeyedLockBenchmarks
             }
         }
 
-        private void SetupPool(int? poolSize = null)
+        [GlobalSetup(Target = nameof(DefaultPool))]
+        public void SetupDefaultPool()
         {
             PrepareKeys();
-            _locker = poolSize is int size
-                ? new AsyncKeyedLocker<string>(options => options.PoolSize = size)
-                : new AsyncKeyedLocker<string>();
+            _locker = new AsyncKeyedLocker<string>();
         }
 
-        [GlobalSetup(Target = nameof(DefaultPool))]
-        public void SetupDefaultPool() => SetupPool();
-
-        [GlobalSetup(Target = nameof(ProcessorPool))]
-        public void SetupProcessorPool() => SetupPool(Environment.ProcessorCount);
+        private void SetupFullPool(int multiplier)
+        {
+            PrepareKeys();
+            _locker = new AsyncKeyedLocker<string>(options =>
+            {
+                options.PoolSize = multiplier * Environment.ProcessorCount;
+                options.PoolInitialFill = -1;
+            });
+        }
 
         [GlobalSetup(Target = nameof(DoubleProcessorPool))]
-        public void SetupDoubleProcessorPool() => SetupPool(2 * Environment.ProcessorCount);
+        public void SetupDoubleProcessorPool() => SetupFullPool(2);
 
-        [Benchmark(Description = "Default settings")]
+        [GlobalSetup(Target = nameof(QuadrupleProcessorPool))]
+        public void SetupQuadrupleProcessorPool() => SetupFullPool(4);
+
+        [Benchmark(Baseline = true, Description = "Default settings")]
         public Task DefaultPool() => RunTests(key => _locker.LockAsync(key));
 
-        [Benchmark(Description = "Pool size = processor count")]
-        public Task ProcessorPool() => RunTests(key => _locker.LockAsync(key));
-
-        [Benchmark(Description = "Pool size = 2 x processor count")]
+        [Benchmark(Description = "Full pool, 2 x processor count")]
         public Task DoubleProcessorPool() => RunTests(key => _locker.LockAsync(key));
+
+        [Benchmark(Description = "Full pool, 4 x processor count")]
+        public Task QuadrupleProcessorPool() => RunTests(key => _locker.LockAsync(key));
 
         [GlobalCleanup]
         public void Cleanup() => _locker.Dispose();
