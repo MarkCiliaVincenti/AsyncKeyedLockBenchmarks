@@ -5,26 +5,30 @@ on:
       - 6.2.6-to-6.2.7-alpha
 
 permissions:
-  contents: write
-  deployments: write
+  contents: read
 
 jobs:
   benchmark:
-    name: Run AsyncKeyedLockBenchmarks benchmark
+    name: GUID reversals ${{ matrix.reversals }}, new string ${{ matrix.fresh }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        reversals: [0, 1, 5]
+        fresh: ['False', 'True']
     steps:
       - uses: actions/checkout@v4
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v3
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.x
-      - name: New global.json
-        run: dotnet new globaljson
-        working-directory: AsyncKeyedLockBenchmarks
-      - name: Restore dependencies
-        run: dotnet restore
-      - name: Build
-        run: dotnet build --no-restore
       - name: Run benchmark
-        run: dotnet run --framework net11.0 --configuration Release --exporters json --filter '*'
         working-directory: AsyncKeyedLockBenchmarks
+        env:
+          BENCHMARK_FILTER: '*GuidReversals: ${{ matrix.reversals }},*NewStringPerLock: ${{ matrix.fresh }},*'
+        run: dotnet run --framework net11.0 --configuration Release
+      - name: Save benchmark reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: comparison-reversals-${{ matrix.reversals }}-fresh-${{ matrix.fresh }}
+          path: AsyncKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/
+          if-no-files-found: error

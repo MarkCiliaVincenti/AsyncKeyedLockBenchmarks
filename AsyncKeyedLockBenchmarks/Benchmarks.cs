@@ -16,6 +16,12 @@ namespace AsyncKeyedLockBenchmarks
         {
             public Config()
             {
+                if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
+                    Environment.GetEnvironmentVariable("BENCHMARK_FILTER") is string filter)
+                {
+                    AddFilter(new BenchmarkDotNet.Filters.GlobFilter([filter]));
+                }
+
                 string[] targetVersions = [
                     "8.1.7",
                     "9.0.0-alpha.7"
