@@ -35,6 +35,7 @@ namespace AsyncKeyedLockBenchmarks
         };
 
         [Params(0, 1, 5)] public int GuidReversals { get; set; }
+        [Params(false, true)] public bool NewStringPerLock { get; set; }
 
         private string[][] _workerKeys = null!;
         private AsyncKeyedLocker<string> _locker = null!;
@@ -96,7 +97,8 @@ namespace AsyncKeyedLockBenchmarks
             {
                 for (int i = 0; i < keys.Length; i++)
                 {
-                    using var releaser = await acquire(keys[i]).ConfigureAwait(false);
+                    var key = NewStringPerLock ? new string(keys[i].AsSpan()) : keys[i];
+                    using var releaser = await acquire(key).ConfigureAwait(false);
                     if (i == 0)
                     {
                         await start.Task.ConfigureAwait(false);
