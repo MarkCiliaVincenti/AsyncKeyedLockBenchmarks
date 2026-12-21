@@ -1,19 +1,16 @@
-﻿using AsyncKeyedLock;
+using AsyncKeyedLock;
 using AsyncUtilities;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Diagnosers;
-using BenchmarkDotNet.Jobs;
 using Dao.IndividualLock;
 using DeterministicGuids;
 using KeyedSemaphores;
-using ListShuffle;
 using NeoSmart.Synchronization;
 using Stl.Locking;
 
 namespace AsyncKeyedLockBenchmarks
 {
-    //[Config(typeof(Config))]
     [Config(typeof(MemoryConfig))]
     [MemoryDiagnoser]
     [JsonExporterAttribute.Full]
@@ -28,17 +25,6 @@ namespace AsyncKeyedLockBenchmarks
             }
         }
 
-        //private class Config : ManualConfig
-        //{
-        //    public Config()
-        //    {
-        //        var baseJob = Job.Default;
-
-        //        AddJob(baseJob.WithNuGet("AsyncKeyedLock", "6.2.5").WithBaseline(true));
-        //        AddJob(baseJob.WithNuGet("AsyncKeyedLock", "6.2.6-alpha"));
-        //    }
-        //}
-
         [ParamsSource(nameof(Configurations))]
         public (int NumberOfLocks, int Contention) Setting { get; set; }
         public (int NumberOfLocks, int Contention)[] Configurations { get; } =
@@ -50,19 +36,35 @@ namespace AsyncKeyedLockBenchmarks
 
         [Params(0, 1, 5)] public int GuidReversals { get; set; }
 
-        private readonly Dictionary<int, List<int>> _shuffledIntegers = new();
+        private string[][] _workerKeys = null!;
+        private AsyncKeyedLocker<string> _locker = null!;
+        private StripedAsyncKeyedLocker<string> _stripedLocker = null!;
+        private SixLabors.ImageSharp.Web.Synchronization.AsyncKeyLock<string> _imageSharp = null!;
+        private AsyncKeyLock.AsyncLock<string> _asyncKeyLock = null!;
+        private KeyedSemaphoresCollection<string> _semaphores = null!;
+        private KeyedSemaphoresDictionary<string> _semaphoreDictionary = null!;
+        private AsyncDuplicateLock _duplicateLock = null!;
+        private TheodorZoulias _theodorZoulias = null!;
+        private StripedAsyncLock<string> _stripedAsyncLock = null!;
+        private IndividualLocks<string> _individualLocks = null!;
+        private AsyncLockSet<string> _lockSet = null!;
 
-        public List<int> ShuffledIntegers
+        private void PrepareKeys()
         {
-            get
+            var (numberOfLocks, contention) = Setting;
+            var keys = Enumerable.Range(0, numberOfLocks).Select(i => i.ToString()).ToArray();
+            var random = new Random(42);
+            _workerKeys = new string[contention][];
+
+            for (int worker = 0; worker < contention; worker++)
             {
-                if (!_shuffledIntegers.TryGetValue(Setting.Contention * Setting.NumberOfLocks, out var shuffledIntegers))
-                {
-                    shuffledIntegers = Enumerable.Range(0, Setting.Contention * Setting.NumberOfLocks).ToList();
-                    shuffledIntegers.Shuffle();
-                    _shuffledIntegers[Setting.Contention * Setting.NumberOfLocks] = shuffledIntegers;
-                }
-                return shuffledIntegers;
+                // Start in pairs on the same key, then visit every other key in a
+                // reproducible order independent of the locker and package version.
+                var order = (string[])keys.Clone();
+                int first = worker / 2 % numberOfLocks;
+                (order[0], order[first]) = (order[first], order[0]);
+                random.Shuffle(order.AsSpan(1));
+                _workerKeys[worker] = order;
             }
         }
 
@@ -70,554 +72,183 @@ namespace AsyncKeyedLockBenchmarks
         {
             for (int i = 0; i < GuidReversals; i++)
             {
-                Guid guid = DeterministicGuid.Create(DeterministicGuid.Namespaces.Events, i.ToString());
-                var guidString = guid.ToString();
-                guidString = guidString.Reverse().ToString();
-#pragma warning disable CS8602 // Dereference of a possibly null reference.
-                if (guidString.Length != 53)
-                {
-                    throw new Exception($"Not 53 but {guidString?.Length}");
-                }
-#pragma warning restore CS8602 // Dereference of a possibly null reference.
+                var guid = DeterministicGuid.Create(DeterministicGuid.Namespaces.Events, i.ToString());
+                var reversed = new string(guid.ToString().Reverse().ToArray());
+                GC.KeepAlive(reversed);
             }
         }
 
-        private async Task RunTests(ParallelQuery<Task> tasks)
+        private Task RunTests<TReleaser>(Func<string, ValueTask<TReleaser>> acquire)
+            where TReleaser : IDisposable
         {
-            await Task.WhenAll(tasks).ConfigureAwait(false);
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var workers = new Task[_workerKeys.Length];
+            for (int i = 0; i < workers.Length; i++)
+            {
+                workers[i] = RunWorker(_workerKeys[i]);
+            }
+
+            // Every worker has attempted its first lock. Release the holders together.
+            start.SetResult();
+            return Task.WhenAll(workers);
+
+            async Task RunWorker(string[] keys)
+            {
+                for (int i = 0; i < keys.Length; i++)
+                {
+                    using var releaser = await acquire(keys[i]).ConfigureAwait(false);
+                    if (i == 0)
+                    {
+                        await start.Task.ConfigureAwait(false);
+                    }
+                    Operation();
+                }
+            }
         }
 
-        #region AsyncKeyedLock
-        public AsyncKeyedLocker<string>? AsyncKeyedLocker { get; set; }
-        public ParallelQuery<Task>? AsyncKeyedLockerTasks { get; set; }
+        private static ValueTask<T> AsValueTask<T>(Task<T> task) => new(task);
 
-        [IterationSetup(Target = nameof(AsyncKeyedLock))]
+        [GlobalSetup(Target = nameof(AsyncKeyedLock))]
         public void SetupAsyncKeyedLock()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
+            PrepareKeys();
+            _locker = new AsyncKeyedLocker<string>(o =>
             {
-                AsyncKeyedLocker = new AsyncKeyedLocker<string>(o =>
-                {
-                    o.PoolSize = Setting.NumberOfLocks;
-                    o.PoolInitialFill = Environment.ProcessorCount * 2;
-                }, Environment.ProcessorCount, Setting.NumberOfLocks);
-                AsyncKeyedLockerTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await AsyncKeyedLocker.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(AsyncKeyedLock))]
-        public void CleanupAsyncKeyedLock()
-        {
-            AsyncKeyedLocker = null;
-            AsyncKeyedLockerTasks = null;
+                o.PoolSize = Setting.NumberOfLocks;
+                o.PoolInitialFill = Math.Min(Environment.ProcessorCount * 2, o.PoolSize);
+            }, Environment.ProcessorCount, Setting.NumberOfLocks);
         }
 
         [Benchmark(Baseline = true, Description = "AsyncKeyedLocker with pooling")]
-        public async Task AsyncKeyedLock()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncKeyedLockerTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncKeyedLock
+        public Task AsyncKeyedLock() => RunTests(key => _locker.LockAsync(key));
 
-        #region AsyncKeyedLockNoPooling
-        public AsyncKeyedLocker<string>? AsyncKeyedLockerNoPooling { get; set; }
-        public ParallelQuery<Task>? AsyncKeyedLockerNoPoolingTasks { get; set; }
-
-        [IterationSetup(Target = nameof(AsyncKeyedLockNoPooling))]
+        [GlobalSetup(Target = nameof(AsyncKeyedLockNoPooling))]
         public void SetupAsyncKeyedLockNoPooling()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                AsyncKeyedLockerNoPooling = new AsyncKeyedLocker<string>(o =>
-                { o.PoolSize = 0; }, Environment.ProcessorCount, Setting.NumberOfLocks);
-                AsyncKeyedLockerNoPoolingTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await AsyncKeyedLockerNoPooling.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(AsyncKeyedLockNoPooling))]
-        public void CleanupAsyncKeyedLockNoPooling()
-        {
-            AsyncKeyedLockerNoPooling = null;
-            AsyncKeyedLockerNoPoolingTasks = null;
+            PrepareKeys();
+            _locker = new AsyncKeyedLocker<string>(o => o.PoolSize = 0,
+                Environment.ProcessorCount, Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "AsyncKeyedLocker without pooling")]
-        public async Task AsyncKeyedLockNoPooling()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncKeyedLockerNoPoolingTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncKeyedLockNoPooling
+        public Task AsyncKeyedLockNoPooling() => RunTests(key => _locker.LockAsync(key));
 
-        #region StripedAsyncKeyedLocker
-        public StripedAsyncKeyedLocker<string>? StripedAsyncKeyedLockerCollection { get; set; }
-        public ParallelQuery<Task>? StripedAsyncKeyedLockerTasks { get; set; }
-
-        [IterationSetup(Target = nameof(StripedAsyncKeyedLock))]
+        [GlobalSetup(Target = nameof(StripedAsyncKeyedLock))]
         public void SetupStripedAsyncKeyedLock()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                StripedAsyncKeyedLockerCollection = new StripedAsyncKeyedLocker<string>(Setting.NumberOfLocks, 1);
-                StripedAsyncKeyedLockerTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await StripedAsyncKeyedLockerCollection.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(StripedAsyncKeyedLock))]
-        public void CleanupStripedAsyncKeyedLocker()
-        {
-            StripedAsyncKeyedLockerCollection = null;
-            StripedAsyncKeyedLockerTasks = null;
+            PrepareKeys();
+            _stripedLocker = new StripedAsyncKeyedLocker<string>(Setting.NumberOfLocks, 1);
         }
 
         [Benchmark(Description = "StripedAsyncKeyedLocker")]
-        public async Task StripedAsyncKeyedLock()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(StripedAsyncKeyedLockerTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion StripedAsyncKeyedLocker
+        public Task StripedAsyncKeyedLock() => RunTests(key => _stripedLocker.LockAsync(key));
 
-        #region AsyncKeyLockFromImageSharpWeb
-        public SixLabors.ImageSharp.Web.Synchronization.AsyncKeyLock<string>? AsyncKeyLockerFromImageSharpWeb { get; set; }
-        public ParallelQuery<Task>? AsyncKeyLockerFromImageSharpWebTasks { get; set; }
-
-        [IterationSetup(Target = nameof(AsyncKeyLockFromImageSharpWeb))]
+        [GlobalSetup(Target = nameof(AsyncKeyLockFromImageSharpWeb))]
         public void SetupAsyncKeyLockFromImageSharpWeb()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                AsyncKeyLockerFromImageSharpWeb = new SixLabors.ImageSharp.Web.Synchronization.AsyncKeyLock<string>(Setting.NumberOfLocks);
-                AsyncKeyLockerFromImageSharpWebTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await AsyncKeyLockerFromImageSharpWeb.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(AsyncKeyLockFromImageSharpWeb))]
-        public void CleanupAsyncKeyLockFromImageSharpWeb()
-        {
-            AsyncKeyLockerFromImageSharpWeb = null;
-            AsyncKeyLockerFromImageSharpWebTasks = null;
+            PrepareKeys();
+            _imageSharp = new(Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "AsyncKeyLock from ImageSharp.Web")]
-        public async Task AsyncKeyLockFromImageSharpWeb()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncKeyLockerFromImageSharpWebTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncKeyLockFromImageSharpWeb
+        public Task AsyncKeyLockFromImageSharpWeb() => RunTests(key => AsValueTask(_imageSharp.LockAsync(key)));
 
-        #region AsyncKeyLock
-        public AsyncKeyLock.AsyncLock<string>? AsyncKeyLocker { get; set; }
-        public ParallelQuery<Task>? AsyncKeyLockerTasks { get; set; }
-
-        [IterationSetup(Target = nameof(AsyncKeyLock))]
+        [GlobalSetup(Target = nameof(AsyncKeyLock))]
         public void SetupAsyncKeyLock()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                AsyncKeyLocker = new AsyncKeyLock.AsyncLock<string>(Setting.NumberOfLocks);
-                AsyncKeyLockerTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await AsyncKeyLocker.WriterLockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(AsyncKeyLock))]
-        public void CleanupAsyncKeyLock()
-        {
-            AsyncKeyLocker = null;
-            AsyncKeyLockerTasks = null;
+            PrepareKeys();
+            _asyncKeyLock = new(Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "AsyncKeyLock by usercode")]
-        public async Task AsyncKeyLock()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncKeyLockerTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncKeyLock
+        public Task AsyncKeyLock() => RunTests(key => AsValueTask(_asyncKeyLock.WriterLockAsync(key)));
 
-        #region KeyedSemaphores
-        public KeyedSemaphoresCollection<string>? KeyedSemaphoresCollection { get; set; }
-        public ParallelQuery<Task>? KeyedSemaphoresTasks { get; set; }
-
-        [IterationSetup(Target = nameof(KeyedSemaphores))]
+        [GlobalSetup(Target = nameof(KeyedSemaphores))]
         public void SetupKeyedSemaphores()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                KeyedSemaphoresCollection = new KeyedSemaphoresCollection<string>(Setting.NumberOfLocks);
-                KeyedSemaphoresTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await KeyedSemaphoresCollection.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(KeyedSemaphores))]
-        public void CleanupKeyedSemaphores()
-        {
-            KeyedSemaphoresCollection = null;
-            KeyedSemaphoresTasks = null;
+            PrepareKeys();
+            _semaphores = new(Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "KeyedSemaphoresCollection from Keyed Semaphores")]
-        public async Task KeyedSemaphores()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(KeyedSemaphoresTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion KeyedSemaphores
+        public Task KeyedSemaphores() => RunTests(key => _semaphores.LockAsync(key));
 
-        #region KeyedSemaphoresDictionary
-        public KeyedSemaphoresDictionary<string>? KeyedSemaphoresDictionaryDictionary { get; set; }
-        public ParallelQuery<Task>? KeyedSemaphoresDictionaryTasks { get; set; }
-
-        [IterationSetup(Target = nameof(KeyedSemaphoresDictionary))]
+        [GlobalSetup(Target = nameof(KeyedSemaphoresDictionary))]
         public void SetupKeyedSemaphoresDictionary()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                KeyedSemaphoresDictionaryDictionary = new KeyedSemaphoresDictionary<string>(Environment.ProcessorCount, Setting.NumberOfLocks, EqualityComparer<string>.Default, TimeSpan.FromMilliseconds(10));
-                KeyedSemaphoresDictionaryTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await KeyedSemaphoresDictionaryDictionary.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(KeyedSemaphoresDictionary))]
-        public void CleanupKeyedSemaphoresDictionary()
-        {
-            KeyedSemaphoresDictionaryDictionary = null;
-            KeyedSemaphoresDictionaryTasks = null;
+            PrepareKeys();
+            _semaphoreDictionary = new(Environment.ProcessorCount, Setting.NumberOfLocks,
+                EqualityComparer<string>.Default, TimeSpan.Zero);
         }
 
         [Benchmark(Description = "KeyedSemaphoresDictionary from Keyed Semaphores")]
-        public async Task KeyedSemaphoresDictionary()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(KeyedSemaphoresDictionaryTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion KeyedSemaphores
+        public Task KeyedSemaphoresDictionary() => RunTests(key => _semaphoreDictionary.LockAsync(key));
 
-        #region AsyncDuplicateLock
-        public ParallelQuery<Task>? AsyncDuplicateLockTasks { get; set; }
-        public AsyncDuplicateLock? AsyncDuplicateLockCollection { get; set; }
-
-        [IterationSetup(Target = nameof(AsyncDuplicateLock))]
+        [GlobalSetup(Target = nameof(AsyncDuplicateLock))]
         public void SetupAsyncDuplicateLock()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                AsyncDuplicateLockCollection = new();
-                AsyncDuplicateLockTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await AsyncDuplicateLockCollection.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(AsyncDuplicateLock))]
-        public void CleanupAsyncDuplicateLock()
-        {
-            AsyncDuplicateLockTasks = null;
-            AsyncDuplicateLockCollection = null;
+            PrepareKeys();
+            _duplicateLock = new();
         }
 
         [Benchmark(Description = "AsyncDuplicateLock, Stephen Cleary's SO solution")]
-        public async Task AsyncDuplicateLock()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncDuplicateLockTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion AsyncDuplicateLock
+        public Task AsyncDuplicateLock() => RunTests(key => AsValueTask(_duplicateLock.LockAsync(key)));
 
-        #region TheodorZoulias
-        public ParallelQuery<Task>? TheodorZouliasTasks { get; set; }
-        public TheodorZoulias? TheodorZouliasCollection { get; set; }
-
-        [IterationSetup(Target = nameof(TheodorZoulias))]
+        [GlobalSetup(Target = nameof(TheodorZoulias))]
         public void SetupTheodorZoulias()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                TheodorZouliasCollection = new();
-                TheodorZouliasTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await TheodorZouliasCollection.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(TheodorZoulias))]
-        public void CleanupTheodorZoulias()
-        {
-            TheodorZouliasTasks = null;
-            TheodorZouliasCollection = null;
+            PrepareKeys();
+            _theodorZoulias = new();
         }
 
         [Benchmark(Description = "AsyncDuplicateLock, Theodor Zoulias' SO solution")]
-        public async Task TheodorZoulias()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(TheodorZouliasTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion TheodorZoulias
+        public Task TheodorZoulias() => RunTests(key => _theodorZoulias.LockAsync(key));
 
-        #region StripedAsyncLock
-        public StripedAsyncLock<string>? StripedAsyncLocker { get; set; }
-        public ParallelQuery<Task>? StripedAsyncLockTasks { get; set; }
-
-        [IterationSetup(Target = nameof(StripedAsyncLock))]
+        [GlobalSetup(Target = nameof(StripedAsyncLock))]
         public void SetupStripedAsyncLock()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                StripedAsyncLocker = new StripedAsyncLock<string>(Setting.NumberOfLocks);
-                StripedAsyncLockTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await StripedAsyncLocker.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(StripedAsyncLock))]
-        public void CleanupStripedAsyncLock()
-        {
-            StripedAsyncLocker = null;
-            StripedAsyncLockTasks = null;
+            PrepareKeys();
+            _stripedAsyncLock = new(Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "StripedAsyncLock from AsyncUtilities")]
-        public async Task StripedAsyncLock()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(StripedAsyncLockTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion StripedAsyncLock
+        public Task StripedAsyncLock() => RunTests(key => _stripedAsyncLock.LockAsync(key));
 
-        #region NeoSmart.Synchronization
-        public ParallelQuery<Task>? NeoSmartTasks { get; set; }
-
-        [IterationSetup(Target = nameof(NeoSmart))]
+        [GlobalSetup(Target = nameof(NeoSmart))]
         public void SetupNeoSmart()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                NeoSmartTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await ScopedMutex.CreateAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
+            PrepareKeys();
         }
 
-        [IterationCleanup(Target = nameof(NeoSmart))]
-        public void CleanupNeoSmart()
-        {
-            NeoSmartTasks = null;
-        }
+        [Benchmark(Description = "NeoSmart.Synchronization 1.0.0")]
+        public Task NeoSmart() => RunTests(key => AsValueTask(ScopedMutex.CreateAsync(key)));
 
-        [Benchmark(Description = "NeoSmart.Synchronization")]
-        public async Task NeoSmart()
-        {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(NeoSmartTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion NeoSmart.Synchronization
-
-        #region Dao.IndividualLock
-        public IndividualLocks<string> DaoIndividualLocks { get; set; }
-        public ParallelQuery<Task>? DaoIndividualLockTasks { get; set; }
-
-        [IterationSetup(Target = nameof(DaoIndividualLock))]
+        [GlobalSetup(Target = nameof(DaoIndividualLock))]
         public void SetupDaoIndividualLock()
         {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                DaoIndividualLocks = new IndividualLocks<string>();
-                DaoIndividualLockTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await DaoIndividualLocks.LockAsync(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(DaoIndividualLock))]
-        public void CleanupDaoIndividualLock()
-        {
-            DaoIndividualLockTasks = null;
+            PrepareKeys();
+            _individualLocks = new();
         }
 
         [Benchmark(Description = "Dao.IndividualLock")]
-        public async Task DaoIndividualLock()
+        public Task DaoIndividualLock() => RunTests(key => AsValueTask(_individualLocks.LockAsync(key)));
+
+        [GlobalSetup(Target = nameof(StlFusionAsyncLockSet))]
+        public void SetupStlFusionAsyncLockSet()
         {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(DaoIndividualLockTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
-        }
-        #endregion Dao.IndividualLock
-
-        #region Stl.Fusion.AsyncLockSet
-        public AsyncLockSet<string> AsyncLockSetLocks { get; set; }
-        public ParallelQuery<Task>? AsyncLockSetTasks { get; set; }
-
-        [IterationSetup(Target = nameof(StlFusionAsyncLockSet))]
-        public void SetupAsyncLockSet()
-        {
-            if (Setting.NumberOfLocks != Setting.Contention)
-            {
-                AsyncLockSetLocks = new AsyncLockSet<string>(LockReentryMode.Unchecked, Environment.ProcessorCount, Setting.NumberOfLocks);
-                AsyncLockSetTasks = ShuffledIntegers
-                    .Select(async i =>
-                    {
-                        var key = (i % Setting.NumberOfLocks).ToString();
-
-                        using (var myLock = await AsyncLockSetLocks.Lock(key).ConfigureAwait(false))
-                        {
-                            Operation();
-                        }
-
-                        await Task.Yield();
-                    }).AsParallel();
-            }
-        }
-
-        [IterationCleanup(Target = nameof(StlFusionAsyncLockSet))]
-        public void CleanupAsyncLockSet()
-        {
-            AsyncLockSetTasks = null;
+            PrepareKeys();
+            _lockSet = new(LockReentryMode.Unchecked, Environment.ProcessorCount, Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "Stl.Fusion.AsyncLockSet")]
-        public async Task StlFusionAsyncLockSet()
+        public Task StlFusionAsyncLockSet() => RunTests(key => _lockSet.Lock(key));
+
+        [GlobalCleanup]
+        public void Cleanup()
         {
-#pragma warning disable CS8604 // Possible null reference argument.
-            await RunTests(AsyncLockSetTasks).ConfigureAwait(false);
-#pragma warning restore CS8604 // Possible null reference argument.
+            _locker?.Dispose();
+            _stripedLocker?.Dispose();
+            _imageSharp?.Dispose();
         }
-        #endregion Stl.Fusion.AsyncLockSet
     }
 }
