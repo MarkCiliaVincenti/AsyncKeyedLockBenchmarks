@@ -54,7 +54,6 @@ namespace AsyncKeyedLockBenchmarks
 
         private string[][] _workerKeys = null!;
         private AsyncKeyedLocker<string> _locker = null!;
-        private StripedAsyncKeyedLocker<string> _stripedLocker = null!;
 
         private void PrepareKeys()
         {
@@ -114,56 +113,33 @@ namespace AsyncKeyedLockBenchmarks
             }
         }
 
-        [GlobalSetup(Target = nameof(AsyncKeyedLock))]
-        public void SetupAsyncKeyedLock()
+        private void SetupPool(int? poolSize = null)
         {
             PrepareKeys();
-            _locker = new AsyncKeyedLocker<string>(o =>
-            {
-                o.PoolSize = Setting.NumberOfLocks;
-                o.PoolInitialFill = Math.Min(Environment.ProcessorCount * 2, o.PoolSize);
-            }, Environment.ProcessorCount, Setting.NumberOfLocks);
+            _locker = poolSize is int size
+                ? new AsyncKeyedLocker<string>(options => options.PoolSize = size)
+                : new AsyncKeyedLocker<string>();
         }
 
-        [Benchmark(Description = "AsyncKeyedLocker with pooling")]
-        public Task AsyncKeyedLock() => RunTests(key => _locker.LockAsync(key));
+        [GlobalSetup(Target = nameof(DefaultPool))]
+        public void SetupDefaultPool() => SetupPool();
 
-        [GlobalSetup(Target = nameof(AsyncKeyedLockDefaultSettings))]
-        public void SetupAsyncKeyedLockDefaultSettings()
-        {
-            PrepareKeys();
-            _locker = new AsyncKeyedLocker<string>();
-        }
+        [GlobalSetup(Target = nameof(ProcessorPool))]
+        public void SetupProcessorPool() => SetupPool(Environment.ProcessorCount);
 
-        [Benchmark(Description = "AsyncKeyedLocker with default settings")]
-        public Task AsyncKeyedLockDefaultSettings() => RunTests(key => _locker.LockAsync(key));
+        [GlobalSetup(Target = nameof(DoubleProcessorPool))]
+        public void SetupDoubleProcessorPool() => SetupPool(2 * Environment.ProcessorCount);
 
-        [GlobalSetup(Target = nameof(AsyncKeyedLockNoPooling))]
-        public void SetupAsyncKeyedLockNoPooling()
-        {
-            PrepareKeys();
-            _locker = new AsyncKeyedLocker<string>(o => o.PoolSize = 0,
-                Environment.ProcessorCount, Setting.NumberOfLocks);
-        }
+        [Benchmark(Description = "Default settings")]
+        public Task DefaultPool() => RunTests(key => _locker.LockAsync(key));
 
-        //[Benchmark(Description = "AsyncKeyedLocker without pooling")]
-        public Task AsyncKeyedLockNoPooling() => RunTests(key => _locker.LockAsync(key));
+        [Benchmark(Description = "Pool size = processor count")]
+        public Task ProcessorPool() => RunTests(key => _locker.LockAsync(key));
 
-        [GlobalSetup(Target = nameof(StripedAsyncKeyedLock))]
-        public void SetupStripedAsyncKeyedLock()
-        {
-            PrepareKeys();
-            _stripedLocker = new StripedAsyncKeyedLocker<string>(Setting.NumberOfLocks, 1);
-        }
-
-        //[Benchmark(Description = "StripedAsyncKeyedLocker")]
-        public Task StripedAsyncKeyedLock() => RunTests(key => _stripedLocker.LockAsync(key));
+        [Benchmark(Description = "Pool size = 2 x processor count")]
+        public Task DoubleProcessorPool() => RunTests(key => _locker.LockAsync(key));
 
         [GlobalCleanup]
-        public void Cleanup()
-        {
-            _locker?.Dispose();
-            _stripedLocker?.Dispose();
-        }
+        public void Cleanup() => _locker.Dispose();
     }
 }

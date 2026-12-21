@@ -1,3 +1,7 @@
-﻿using BenchmarkDotNet.Running;
-Environment.SetEnvironmentVariable("R_HOME", "C:\\Program Files\\R\\R-4.2.1");
-BenchmarkRunner.Run(typeof(Program).Assembly);
+using BenchmarkDotNet.Running;
+
+var benchmarks = BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly);
+if (args.Length == 0)
+    benchmarks.RunAll();
+else
+    benchmarks.Run(args);
