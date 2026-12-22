@@ -2,7 +2,7 @@ name: AsyncKeyedLockBenchmarks
 on:
   push:
     branches:
-      - 6.2.6-to-6.2.7-alpha
+      - comparison
 
 permissions:
   contents: read

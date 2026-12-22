@@ -23,8 +23,8 @@ namespace AsyncKeyedLockBenchmarks
                 }
 
                 string[] targetVersions = [
-                    "8.1.7",
-                    "9.0.0"
+                    "9.0.0",
+                    "9.0.1-alpha.1"
                 ];
 
                 AddJob(Job.MediumRun
@@ -139,7 +139,7 @@ namespace AsyncKeyedLockBenchmarks
             _locker = new AsyncKeyedLocker<string>();
         }
 
-        [Benchmark(Description = "AsyncKeyedLocker with default settings")]
+        //[Benchmark(Description = "AsyncKeyedLocker with default settings")]
         public Task AsyncKeyedLockDefaultSettings() => RunTests(key => _locker.LockAsync(key));
 
         [GlobalSetup(Target = nameof(AsyncKeyedLockNoPooling))]
@@ -160,7 +160,7 @@ namespace AsyncKeyedLockBenchmarks
             _stripedLocker = new StripedAsyncKeyedLocker<string>(Setting.NumberOfLocks, 1);
         }
 
-        //[Benchmark(Description = "StripedAsyncKeyedLocker")]
+        [Benchmark(Description = "StripedAsyncKeyedLocker")]
         public Task StripedAsyncKeyedLock() => RunTests(key => _stripedLocker.LockAsync(key));
 
         [GlobalCleanup]
