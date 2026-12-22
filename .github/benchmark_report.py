@@ -94,7 +94,7 @@ Lower is better. Green marks the lowest time and allocations.</p>
 
 for (keys, workers, reversals, fresh), (rows, versions) in sorted(groups.items()):
     page.append(f"""<section>
-<h2>{workers:,} workers &times; {keys:,} keys &middot; {'New string per acquisition' if fresh else 'Reused key strings'}</h2>
+<h2>{workers:,} workers &times; {keys:,} keys &middot; <code>NewStringPerLock = {str(fresh).lower()}</code> ({'new string per acquisition' if fresh else 'reused key strings'})</h2>
 <p>{workers * keys:,} total acquisitions &middot; {reversals} GUID reversal{'s' if reversals != 1 else ''} per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
