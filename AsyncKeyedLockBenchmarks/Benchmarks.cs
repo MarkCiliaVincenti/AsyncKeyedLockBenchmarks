@@ -24,7 +24,8 @@ namespace AsyncKeyedLockBenchmarks
 
                 string[] targetVersions = [
                     "9.0.0",
-                    "9.0.1-alpha.1"
+                    "9.0.1-alpha.1",
+                    "9.0.1-alpha.2",
                 ];
 
                 AddJob(Job.MediumRun
@@ -50,7 +51,8 @@ namespace AsyncKeyedLockBenchmarks
         {
             (200, 100),
             (200, 10_000),
-            (10_000, 100)
+            (10_000, 100),
+            (100_000, 1)
         };
 
         [Params(0, 1, 5)] public int GuidReversals { get; set; }
