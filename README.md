@@ -1,4 +1,4 @@
-# Async keyed lock benchmarks
+# Benchmarks for the AsyncKeyedLock library
 
 [Latest results](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/) | [Previous HTML reports](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/history/) | [GitHub Actions runs](https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/workflows/dotnet.yml)
 
