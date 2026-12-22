@@ -4,7 +4,6 @@ using Dao.IndividualLock;
 using KeyedSemaphores;
 using NeoSmart.Synchronization;
 using Stl.Locking;
-using System.Collections;
 
 namespace AsyncKeyedLockBenchmarks
 {
@@ -29,7 +28,7 @@ namespace AsyncKeyedLockBenchmarks
             {
                 o.PoolSize = Setting.NumberOfLocks;
                 o.PoolInitialFill = Math.Min(Environment.ProcessorCount * 2, o.PoolSize);
-            }, Environment.ProcessorCount, HashHelpers.GetPrime(Setting.NumberOfLocks), EqualityComparer<string>.Default);
+            }, Environment.ProcessorCount, Setting.NumberOfLocks, EqualityComparer<string>.Default);
         }
 
         [Benchmark(Baseline = true, Description = "AsyncKeyedLocker with pooling")]
@@ -40,7 +39,7 @@ namespace AsyncKeyedLockBenchmarks
         {
             Workload = new(Setting, GuidReversals, NewStringPerLock);
             _locker = new AsyncKeyedLocker<string>(o => o.PoolSize = 0,
-                Environment.ProcessorCount, HashHelpers.GetPrime(Setting.NumberOfLocks), EqualityComparer<string>.Default);
+                Environment.ProcessorCount, Setting.NumberOfLocks, EqualityComparer<string>.Default);
         }
 
         [Benchmark(Description = "AsyncKeyedLocker without pooling")]
@@ -100,7 +99,7 @@ namespace AsyncKeyedLockBenchmarks
         public void SetupKeyedSemaphoresDictionary()
         {
             Workload = new(Setting, GuidReversals, NewStringPerLock);
-            _semaphoreDictionary = new(Environment.ProcessorCount, HashHelpers.GetPrime(Setting.NumberOfLocks),
+            _semaphoreDictionary = new(Environment.ProcessorCount, Setting.NumberOfLocks,
                 EqualityComparer<string>.Default, TimeSpan.Zero);
         }
 
