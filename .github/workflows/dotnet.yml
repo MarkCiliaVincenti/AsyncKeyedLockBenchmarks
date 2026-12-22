@@ -3,9 +3,14 @@ on:
   push:
     branches:
       - master
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: keyed-benchmarks
+  cancel-in-progress: true
 
 jobs:
   benchmark:
@@ -23,17 +28,23 @@ jobs:
           dotnet-version: 11.0.x
       - name: Run benchmark
         working-directory: AsyncKeyedLockBenchmarks
-        env:
-          BENCHMARK_FILTER: '*GuidReversals: ${{ matrix.reversals }},*Setting: ${{ matrix.setting }}*'
-        run: dotnet run --framework net11.0 --configuration Release
+        run: >-
+          dotnet run --framework net11.0 --configuration Release --
+          --filter '*GuidReversals: ${{ matrix.reversals }},*Setting: ${{ matrix.setting }}*'
+      - name: Record resolved package versions
+        working-directory: AsyncKeyedLockBenchmarks
+        run: dotnet list package --no-restore --format json > BenchmarkDotNet.Artifacts/results/packages.json
       - uses: actions/upload-artifact@v4
         with:
           name: benchmark-${{ matrix.reversals }}-${{ matrix.setting }}
-          path: AsyncKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json
+          path: |
+            AsyncKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json
+            AsyncKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/packages.json
           if-no-files-found: error
 
   publish:
     needs: benchmark
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -44,37 +55,16 @@ jobs:
         with:
           pattern: benchmark-*
           path: reports
-      # Publish once so the matrix jobs cannot overwrite each other's history.
-      - name: Combine benchmark results
-        shell: python
-        run: |
-          import json
-          from pathlib import Path
-
-          reports = sorted(Path("reports").glob("*/*-report-full-compressed.json"))
-          if len(reports) != 9:
-              raise SystemExit(f"Expected 9 reports, found {len(reports)}")
-
-          benchmarks = []
-          for path in reports:
-              report = json.loads(path.read_bytes())
-              if not report["Benchmarks"]:
-                  raise SystemExit(f"Empty report: {path}")
-              benchmarks.extend(report["Benchmarks"])
-
-          if len({b["FullName"] for b in benchmarks}) != len(benchmarks):
-              raise SystemExit("Overlapping benchmark filters")
-          Path("combined.json").write_text(json.dumps({"Benchmarks": benchmarks}))
-      - name: Store benchmark result
-        uses: rhysd/github-action-benchmark@v1
+      - name: Check out published reports
+        uses: actions/checkout@v4
         with:
-          name: Benchmark.Net Benchmark
-          tool: 'benchmarkdotnet'
-          output-file-path: combined.json
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          auto-push: true
-          # Show alert with commit comment on detecting possible performance regression
-          alert-threshold: '200%'
-          comment-on-alert: true
-          fail-on-alert: true
-          alert-comment-cc-users: '@MarkCiliaVincenti'
+          ref: gh-pages
+          path: pages
+      - name: Validate reports and build the latest results and history
+        run: python .github/benchmark_report.py
+      - name: Publish latest results and history together
+        working-directory: pages
+        run: |
+          git add index.html history
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Update latest benchmark results for $GITHUB_SHA"
+          git push origin gh-pages

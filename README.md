@@ -1,28 +1,25 @@
-# Benchmarks for the AsyncKeyedLock library
-This is a project to help benchmark the [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock) library against other competing solutions. We are testing with 3 separate parameters:
+# Async keyed lock benchmarks
 
-1. Number of locks: 200 and 10000
-2. Contention: 100 and 10000
-3. GUID reversals (to simulate some load): 0, 1 and 5
+[Latest results](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/) | [Previous HTML reports](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/history/) | [GitHub Actions runs](https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/workflows/dotnet.yml)
 
-When looking at the benchmarks, please ignore all values for 10k locks with 10k contention: they are dummy tests and don't actually run.
+Each worker acquires every key once. Workers start in pairs on the same key and visit the remaining keys in a reproducible shuffled order. The three workloads use 200 keys with 100 or 10,000 workers and 10,000 keys with 100 workers.
+
+Nine parallel jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job tests reused key strings and newly allocated strings separately. The three AsyncKeyedLock implementations run first in each group, followed by the other implementations in alphabetical order.
+
+Each table highlights all three AsyncKeyedLock implementations in blue. Time and allocation ratios use AsyncKeyedLocker with pooling as the baseline (1.00). The Version column links to the resolved NuGet package. The two Stack Overflow implementations use local source. Compare results within a table because runner performance varies.
 
 ## Solutions tested
-1. AsyncKeyedLocker with pooling (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-2. AsyncKeyedLocker without pooling (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-3. StripedAsyncKeyedLocker (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-4. AsyncKeyLock from [ImageSharp.Web](https://github.com/SixLabors/ImageSharp.Web)
-5. [AsyncKeyLock](https://github.com/usercode/AsyncKeyLock) by usercode
-6. KeyedSemaphoresCollection from [Keyed Semaphores](https://github.com/amoerie/keyed-semaphores), similar to StripedAsyncKeyedLocker
-8. KeyedSemaphoresDictionary from [Keyed Semaphores](https://github.com/amoerie/keyed-semaphores), similar to AsyncKeyedLocker without pooling
-10. AsyncDuplicateLock from [Stephen Cleary's StackOverflow solution](https://stackoverflow.com/a/31194647)
-11. AsyncDuplicateLock from [Theodor Zoulias' improvement over #8](https://stackoverflow.com/a/65256155)
-12. StripedAsyncLock from [AsyncUtilities](https://github.com/i3arnon/AsyncUtilities), similar to StripedAsyncKeyedLocker
-13. [NeoSmart.Synchronization](https://github.com/neosmart/synchronization)
-14. [Dao.IndividualLock](https://github.com/OscarKoo/IndividualLock)
-15. AsyncLockSet from [Stl.Fusion](https://github.com/servicetitan/Stl.Fusion)
 
-## Results
-The [benchmark results](https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/workflows/dotnet.yml) can be found in our actions as they run in Github Actions, in a fully transparent fashion.
-
-There are also some [graphical comparisons over time](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/dev/bench/).
+1. [AsyncKeyedLocker with pooling](https://github.com/MarkCiliaVincenti/AsyncKeyedLock)
+2. [AsyncKeyedLocker without pooling](https://github.com/MarkCiliaVincenti/AsyncKeyedLock)
+3. [StripedAsyncKeyedLocker](https://github.com/MarkCiliaVincenti/AsyncKeyedLock)
+4. [AsyncDuplicateLock, Stephen Cleary's SO solution](https://stackoverflow.com/a/31194647)
+5. [AsyncDuplicateLock, Theodor Zoulias' SO solution](https://stackoverflow.com/a/65256155)
+6. [AsyncKeyLock by usercode](https://github.com/usercode/AsyncKeyLock)
+7. [AsyncKeyLock from ImageSharp.Web](https://github.com/SixLabors/ImageSharp.Web)
+8. [Dao.IndividualLock](https://github.com/OscarKoo/IndividualLock)
+9. [KeyedSemaphoresCollection from Keyed Semaphores](https://github.com/amoerie/keyed-semaphores)
+10. [KeyedSemaphoresDictionary from Keyed Semaphores](https://github.com/amoerie/keyed-semaphores)
+11. [NeoSmart.Synchronization](https://github.com/neosmart/synchronization)
+12. [Stl.Fusion.AsyncLockSet](https://github.com/servicetitan/Stl.Fusion)
+13. [StripedAsyncLock from AsyncUtilities](https://github.com/i3arnon/AsyncUtilities)

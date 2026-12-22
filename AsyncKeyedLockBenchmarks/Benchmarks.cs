@@ -1,8 +1,6 @@
 using AsyncKeyedLock;
 using AsyncUtilities;
 using BenchmarkDotNet.Attributes;
-using BenchmarkDotNet.Configs;
-using BenchmarkDotNet.Diagnosers;
 using Dao.IndividualLock;
 using DeterministicGuids;
 using KeyedSemaphores;
@@ -11,25 +9,11 @@ using Stl.Locking;
 
 namespace AsyncKeyedLockBenchmarks
 {
-    [Config(typeof(MemoryConfig))]
     [MemoryDiagnoser]
     [JsonExporterAttribute.Full]
     [JsonExporterAttribute.FullCompressed]
     public class Benchmarks
     {
-        private class MemoryConfig : ManualConfig
-        {
-            public MemoryConfig()
-            {
-                AddDiagnoser(MemoryDiagnoser.Default);
-                if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
-                    Environment.GetEnvironmentVariable("BENCHMARK_FILTER") is string filter)
-                {
-                    AddFilter(new BenchmarkDotNet.Filters.GlobFilter([filter]));
-                }
-            }
-        }
-
         [ParamsSource(nameof(Configurations))]
         public (int NumberOfLocks, int Contention) Setting { get; set; }
         public (int NumberOfLocks, int Contention)[] Configurations { get; } =
@@ -150,15 +134,25 @@ namespace AsyncKeyedLockBenchmarks
         [Benchmark(Description = "StripedAsyncKeyedLocker")]
         public Task StripedAsyncKeyedLock() => RunTests(key => _stripedLocker.LockAsync(key));
 
-        [GlobalSetup(Target = nameof(AsyncKeyLockFromImageSharpWeb))]
-        public void SetupAsyncKeyLockFromImageSharpWeb()
+        [GlobalSetup(Target = nameof(AsyncDuplicateLock))]
+        public void SetupAsyncDuplicateLock()
         {
             PrepareKeys();
-            _imageSharp = new(Setting.NumberOfLocks);
+            _duplicateLock = new();
         }
 
-        [Benchmark(Description = "AsyncKeyLock from ImageSharp.Web")]
-        public Task AsyncKeyLockFromImageSharpWeb() => RunTests(key => AsValueTask(_imageSharp.LockAsync(key)));
+        [Benchmark(Description = "AsyncDuplicateLock, Stephen Cleary's SO solution")]
+        public Task AsyncDuplicateLock() => RunTests(key => AsValueTask(_duplicateLock.LockAsync(key)));
+
+        [GlobalSetup(Target = nameof(TheodorZoulias))]
+        public void SetupTheodorZoulias()
+        {
+            PrepareKeys();
+            _theodorZoulias = new();
+        }
+
+        [Benchmark(Description = "AsyncDuplicateLock, Theodor Zoulias' SO solution")]
+        public Task TheodorZoulias() => RunTests(key => _theodorZoulias.LockAsync(key));
 
         [GlobalSetup(Target = nameof(AsyncKeyLock))]
         public void SetupAsyncKeyLock()
@@ -169,6 +163,26 @@ namespace AsyncKeyedLockBenchmarks
 
         [Benchmark(Description = "AsyncKeyLock by usercode")]
         public Task AsyncKeyLock() => RunTests(key => AsValueTask(_asyncKeyLock.WriterLockAsync(key)));
+
+        [GlobalSetup(Target = nameof(AsyncKeyLockFromImageSharpWeb))]
+        public void SetupAsyncKeyLockFromImageSharpWeb()
+        {
+            PrepareKeys();
+            _imageSharp = new(Setting.NumberOfLocks);
+        }
+
+        [Benchmark(Description = "AsyncKeyLock from ImageSharp.Web")]
+        public Task AsyncKeyLockFromImageSharpWeb() => RunTests(key => AsValueTask(_imageSharp.LockAsync(key)));
+
+        [GlobalSetup(Target = nameof(DaoIndividualLock))]
+        public void SetupDaoIndividualLock()
+        {
+            PrepareKeys();
+            _individualLocks = new();
+        }
+
+        [Benchmark(Description = "Dao.IndividualLock")]
+        public Task DaoIndividualLock() => RunTests(key => AsValueTask(_individualLocks.LockAsync(key)));
 
         [GlobalSetup(Target = nameof(KeyedSemaphores))]
         public void SetupKeyedSemaphores()
@@ -191,54 +205,14 @@ namespace AsyncKeyedLockBenchmarks
         [Benchmark(Description = "KeyedSemaphoresDictionary from Keyed Semaphores")]
         public Task KeyedSemaphoresDictionary() => RunTests(key => _semaphoreDictionary.LockAsync(key));
 
-        [GlobalSetup(Target = nameof(AsyncDuplicateLock))]
-        public void SetupAsyncDuplicateLock()
-        {
-            PrepareKeys();
-            _duplicateLock = new();
-        }
-
-        [Benchmark(Description = "AsyncDuplicateLock, Stephen Cleary's SO solution")]
-        public Task AsyncDuplicateLock() => RunTests(key => AsValueTask(_duplicateLock.LockAsync(key)));
-
-        [GlobalSetup(Target = nameof(TheodorZoulias))]
-        public void SetupTheodorZoulias()
-        {
-            PrepareKeys();
-            _theodorZoulias = new();
-        }
-
-        [Benchmark(Description = "AsyncDuplicateLock, Theodor Zoulias' SO solution")]
-        public Task TheodorZoulias() => RunTests(key => _theodorZoulias.LockAsync(key));
-
-        [GlobalSetup(Target = nameof(StripedAsyncLock))]
-        public void SetupStripedAsyncLock()
-        {
-            PrepareKeys();
-            _stripedAsyncLock = new(Setting.NumberOfLocks);
-        }
-
-        [Benchmark(Description = "StripedAsyncLock from AsyncUtilities")]
-        public Task StripedAsyncLock() => RunTests(key => _stripedAsyncLock.LockAsync(key));
-
         [GlobalSetup(Target = nameof(NeoSmart))]
         public void SetupNeoSmart()
         {
             PrepareKeys();
         }
 
-        [Benchmark(Description = "NeoSmart.Synchronization 1.0.0")]
+        [Benchmark(Description = "NeoSmart.Synchronization")]
         public Task NeoSmart() => RunTests(key => AsValueTask(ScopedMutex.CreateAsync(key)));
-
-        [GlobalSetup(Target = nameof(DaoIndividualLock))]
-        public void SetupDaoIndividualLock()
-        {
-            PrepareKeys();
-            _individualLocks = new();
-        }
-
-        [Benchmark(Description = "Dao.IndividualLock")]
-        public Task DaoIndividualLock() => RunTests(key => AsValueTask(_individualLocks.LockAsync(key)));
 
         [GlobalSetup(Target = nameof(StlFusionAsyncLockSet))]
         public void SetupStlFusionAsyncLockSet()
@@ -249,6 +223,16 @@ namespace AsyncKeyedLockBenchmarks
 
         [Benchmark(Description = "Stl.Fusion.AsyncLockSet")]
         public Task StlFusionAsyncLockSet() => RunTests(key => _lockSet.Lock(key));
+
+        [GlobalSetup(Target = nameof(StripedAsyncLock))]
+        public void SetupStripedAsyncLock()
+        {
+            PrepareKeys();
+            _stripedAsyncLock = new(Setting.NumberOfLocks);
+        }
+
+        [Benchmark(Description = "StripedAsyncLock from AsyncUtilities")]
+        public Task StripedAsyncLock() => RunTests(key => _stripedAsyncLock.LockAsync(key));
 
         [GlobalCleanup]
         public void Cleanup()
