@@ -25,20 +25,40 @@ packages = {
     "StripedAsyncLock": "AsyncUtilities",
 }
 
+striped = {"StripedAsyncKeyedLock", "KeyedSemaphores", "StripedAsyncLock"}
+strategies = {
+    "DictionaryBenchmarks": ("Dictionary-based locks", "AsyncKeyedLock", packages.keys() - striped),
+    "StripingBenchmarks": ("Lock striping", "StripedAsyncKeyedLock", striped),
+}
+
+key_modes = {"DictionaryBenchmarks": ("False", "True"), "StripingBenchmarks": ("False",)}
+
 for path in reports.glob("*/*-report-full-compressed.json"):
     manifest = json.loads(path.with_name("packages.json").read_bytes())
     framework, = manifest["projects"][0]["frameworks"]
     versions = {p["id"]: p["resolvedVersion"] for p in framework["topLevelPackages"]}
     rows = json.loads(path.read_bytes())["Benchmarks"]
-    if len({row["Parameters"] for row in rows}) != 2:
-        raise SystemExit(f"Expected both key modes in {path}")
-    for mode in ("False", "True"):
-        results = [r for r in rows if parse_qs(r["Parameters"])["NewStringPerLock"] == [mode]]
-        if len(results) != len(packages) or {r["Method"] for r in results} != packages.keys():
+    if not rows:
+        raise SystemExit(f"Empty report: {path}")
+    strategy, = {row["Type"] for row in rows}
+    methods = strategies[strategy][2]
+    by_mode = {}
+    for row in rows:
+        params = parse_qs(row["Parameters"])
+        mode = params.get("NewStringPerLock", ["False"])[0]
+        if mode not in key_modes[strategy]:
+            raise SystemExit(f"Unexpected key mode in {path}: {mode}")
+        by_mode.setdefault(mode, []).append(row)
+    if by_mode.keys() != set(key_modes[strategy]):
+        raise SystemExit(f"Missing key mode in {path}")
+    for mode, results in by_mode.items():
+        if len({row["Parameters"] for row in results}) != 1:
+            raise SystemExit(f"Mixed workloads in {path}")
+        if len(results) != len(methods) or {r["Method"] for r in results} != methods:
             raise SystemExit(f"Missing or duplicate benchmarks in {path} for NewStringPerLock={mode}")
         params = parse_qs(results[0]["Parameters"])
         keys, workers = map(int, params["Setting"][0].strip("()").split(","))
-        workload = (keys, workers, int(params["GuidReversals"][0]), mode == "True")
+        workload = (strategy, keys, workers, int(params["GuidReversals"][0]), mode)
         if workload in groups:
             raise SystemExit(f"Duplicate workload in {path}")
         for row in results:
@@ -48,8 +68,9 @@ for path in reports.glob("*/*-report-full-compressed.json"):
             row["MethodTitle"] = row["MethodTitle"].strip("'")
         groups[workload] = results, versions
 
-expected = {(keys, workers, n, fresh) for keys, workers in [(200, 100), (200, 10000), (10000, 100)]
-            for n in [0, 1, 5] for fresh in [False, True]}
+expected = {(strategy, keys, workers, n, fresh) for strategy in strategies
+            for keys, workers in [(200, 100), (200, 10000), (10000, 100)]
+            for n in [0, 1, 5] for fresh in key_modes[strategy]}
 if groups.keys() != expected:
     raise SystemExit(f"Unexpected or missing workloads: {groups.keys() ^ expected}")
 
@@ -71,7 +92,8 @@ body { font: .875rem/1.45 system-ui, sans-serif; color: #17283e; background: #f3
        max-width: 70rem; margin: auto; padding: 1rem; }
 a { color: #075dab; }
 h1 { font-size: 1.5rem; margin-bottom: .3rem; }
-h2 { font-size: 1rem; margin: 0; }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1rem; margin: 0; }
 section { margin: 1rem 0; padding: 1rem; background: white; border-radius: .6rem; }
 div { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -86,21 +108,28 @@ page = [header, f"""
 <a href="{repo}/commit/{sha}">{sha[:8]}</a> &middot;
 <a href="{repo}/actions/runs/{run}/attempts/{attempt}">Run and reports</a> &middot;
 <a href="./history/">History</a> &middot; <a href="{repo}">Source</a>
+<p><a href="#DictionaryBenchmarks">Dictionary-based locks</a> &middot; Each active key has its own lock, so unrelated keys can proceed independently. Tracking entries and cleaning them up costs time and memory, especially when many keys are active. Pooling can reduce allocations.</p>
+<p><a href="#StripingBenchmarks">Lock striping</a> &middot; A key hashes to one of a fixed number of locks. This bounds lock storage and avoids managing per-key entries. Different keys can share a stripe and block one another. More stripes reduce collisions at the cost of more memory. These tests always reuse key strings.</p>
 <p>Mean time and managed allocations cover the entire workload across all keys.
-Ratios compare each implementation with AsyncKeyedLocker with pooling (1.00).
+Ratios use the first row in each table as the baseline (1.00).
 Blue rows identify the three AsyncKeyedLock implementations.
 Lower is better. Green marks the lowest time and allocations.</p>
 """]
 
-for (keys, workers, reversals, fresh), (rows, versions) in sorted(groups.items()):
+current_strategy = None
+for (strategy, keys, workers, reversals, fresh), (rows, versions) in sorted(groups.items()):
+    title, baseline_method, _ = strategies[strategy]
+    baseline = next(row for row in rows if row["Method"] == baseline_method)
+    if strategy != current_strategy:
+        current_strategy = strategy
+        page.append(f'<h2 id="{strategy}">{title}</h2><p>Baseline &middot; {escape(baseline["MethodTitle"])}</p>')
     page.append(f"""<section>
-<h2>{workers:,} workers &times; {keys:,} keys &middot; <code>NewStringPerLock = {str(fresh).lower()}</code> ({'new string per acquisition' if fresh else 'reused key strings'})</h2>
+<h3>{workers:,} workers &times; {keys:,} keys &middot; <code>NewStringPerLock = {fresh.lower()}</code> ({'new string per acquisition' if fresh == 'True' else 'reused key strings'})</h3>
 <p>{workers * keys:,} total acquisitions &middot; {reversals} GUID reversal{'s' if reversals != 1 else ''} per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>""")
-    baseline = next(row for row in rows if row["Method"] == "AsyncKeyedLock")
     base_time = baseline["Statistics"]["Mean"]
     base_bytes = baseline["Memory"]["BytesAllocatedPerOperation"]
     fastest = min(row["Statistics"]["Mean"] for row in rows)

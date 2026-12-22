@@ -2,24 +2,37 @@
 
 [Latest results](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/) | [Previous HTML reports](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/history/) | [GitHub Actions runs](https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/workflows/dotnet.yml)
 
+**Dictionary-based locks** &mdash; Each active key has its own lock, so unrelated keys can proceed independently. Tracking entries and cleaning them up costs time and memory, especially when many keys are active. Pooling can reduce allocations.
+
+**Lock striping** &mdash; A key hashes to one of a fixed number of locks. This bounds lock storage and avoids managing per-key entries. Different keys can share a stripe and block one another. More stripes reduce collisions at the cost of more memory.
+
+## How the benchmarks run
+
 Each worker acquires every key once. Workers start in pairs on the same key and visit the remaining keys in a reproducible shuffled order. The three workloads use 200 keys with 100 or 10,000 workers and 10,000 keys with 100 workers.
 
-Nine parallel jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job tests reused key strings and newly allocated strings separately. The three AsyncKeyedLock implementations run first in each group, followed by the other implementations in alphabetical order.
+Nine parallel GitHub Actions jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job runs the two strategies sequentially on the same VM. Dictionary benchmarks test both reused and newly allocated key strings. Striped benchmarks always reuse key strings. Each job runs 20 dictionary cases followed by 3 striped cases.
 
-Each table highlights all three AsyncKeyedLock implementations in blue. Time and allocation ratios use AsyncKeyedLocker with pooling as the baseline (1.00). The Version column links to the resolved NuGet package. The two Stack Overflow implementations use local source. Compare results within a table because runner performance varies.
+Each table uses its first row as the time and allocation baseline (1.00). Compare ratios within a table because each strategy has its own baseline. Blue rows identify AsyncKeyedLock implementations. The Version column links to the resolved NuGet package. The two Stack Overflow implementations use local source.
 
-## Solutions tested
+## Dictionary-based locks
+
+The baseline is **AsyncKeyedLocker with pooling**.
 
 1. [AsyncKeyedLocker with pooling](https://github.com/MarkCiliaVincenti/AsyncKeyedLock)
 2. [AsyncKeyedLocker without pooling](https://github.com/MarkCiliaVincenti/AsyncKeyedLock)
-3. [StripedAsyncKeyedLocker](https://github.com/MarkCiliaVincenti/AsyncKeyedLock)
-4. [AsyncDuplicateLock, Stephen Cleary's SO solution](https://stackoverflow.com/a/31194647)
-5. [AsyncDuplicateLock, Theodor Zoulias' SO solution](https://stackoverflow.com/a/65256155)
-6. [AsyncKeyLock by usercode](https://github.com/usercode/AsyncKeyLock)
-7. [AsyncKeyLock from ImageSharp.Web](https://github.com/SixLabors/ImageSharp.Web)
-8. [Dao.IndividualLock](https://github.com/OscarKoo/IndividualLock)
-9. [KeyedSemaphoresCollection from Keyed Semaphores](https://github.com/amoerie/keyed-semaphores)
-10. [KeyedSemaphoresDictionary from Keyed Semaphores](https://github.com/amoerie/keyed-semaphores)
-11. [NeoSmart.Synchronization](https://github.com/neosmart/synchronization)
-12. [Stl.Fusion.AsyncLockSet](https://github.com/servicetitan/Stl.Fusion)
-13. [StripedAsyncLock from AsyncUtilities](https://github.com/i3arnon/AsyncUtilities)
+3. [AsyncDuplicateLock, Stephen Cleary's SO solution](https://stackoverflow.com/a/31194647)
+4. [AsyncDuplicateLock, Theodor Zoulias' SO solution](https://stackoverflow.com/a/65256155)
+5. [AsyncKeyLock by usercode](https://github.com/usercode/AsyncKeyLock)
+6. [AsyncKeyLock from ImageSharp.Web](https://github.com/SixLabors/ImageSharp.Web)
+7. [Dao.IndividualLock](https://github.com/OscarKoo/IndividualLock)
+8. [KeyedSemaphoresDictionary from Keyed Semaphores](https://github.com/amoerie/keyed-semaphores)
+9. [NeoSmart.Synchronization](https://github.com/neosmart/synchronization)
+10. [Stl.Fusion.AsyncLockSet](https://github.com/servicetitan/Stl.Fusion)
+
+## Lock striping
+
+The baseline is **StripedAsyncKeyedLocker**.
+
+1. [StripedAsyncKeyedLocker](https://github.com/MarkCiliaVincenti/AsyncKeyedLock)
+2. [KeyedSemaphoresCollection from Keyed Semaphores](https://github.com/amoerie/keyed-semaphores)
+3. [StripedAsyncLock from AsyncUtilities](https://github.com/i3arnon/AsyncUtilities)
