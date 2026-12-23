@@ -16,6 +16,7 @@ packages = {
     "AsyncKeyedLockNoPooling": "AsyncKeyedLock",
     "AsyncKeyLock": "AsyncKeyLock",
     "AsyncKeyLockFromImageSharpWeb": "SixLabors.ImageSharp.Web",
+    "CryptoHivesAsyncKeyedLock": "CryptoHives.Foundation.Threading",
     "DaoIndividualLock": "Dao.IndividualLock",
     "KeyedSemaphores": "KeyedSemaphores",
     "KeyedSemaphoresDictionary": "KeyedSemaphores",
@@ -28,7 +29,8 @@ packages = {
 striped = {"StripedAsyncKeyedLock", "KeyedSemaphores", "StripedAsyncLock"}
 strategies = {
     "DictionaryBenchmarks": ("Dictionary-based locks", "AsyncKeyedLock", packages.keys() - striped),
-    "StripingBenchmarks": ("Lock striping", "StripedAsyncKeyedLock", striped),
+    # The CryptoHives per-key lock is also compared against the striped implementations.
+    "StripingBenchmarks": ("Lock striping", "StripedAsyncKeyedLock", striped | {"CryptoHivesAsyncKeyedLock"}),
 }
 
 key_modes = {"DictionaryBenchmarks": ("False", "True"), "StripingBenchmarks": ("False",)}
@@ -109,7 +111,7 @@ page = [header, f"""
 <a href="{repo}/actions/runs/{run}/attempts/{attempt}">Run and reports</a> &middot;
 <a href="./history/">History</a> &middot; <a href="{repo}">Source</a>
 <p><a href="#DictionaryBenchmarks">Dictionary-based locks</a> &middot; Each active key has its own lock, so unrelated keys can proceed independently. Tracking entries and cleaning them up costs time and memory, especially when many keys are active. Pooling can reduce allocations.</p>
-<p><a href="#StripingBenchmarks">Lock striping</a> &middot; A key hashes to one of a fixed number of locks. This bounds lock storage and avoids managing per-key entries. Different keys can share a stripe and block one another. More stripes reduce collisions at the cost of more memory. These tests always reuse key strings.</p>
+<p><a href="#StripingBenchmarks">Lock striping</a> &middot; A key hashes to one of a fixed number of locks. This bounds lock storage and avoids managing per-key entries. Different keys can share a stripe and block one another. More stripes reduce collisions at the cost of more memory. These tests always reuse key strings. The CryptoHives per-key lock is included for comparison.</p>
 <p>Mean time and managed allocations cover the entire workload across all keys.
 Ratios use the first row in each table as the baseline (1.00).
 Blue rows identify the three AsyncKeyedLock implementations.
