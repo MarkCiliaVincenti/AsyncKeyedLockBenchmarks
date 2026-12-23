@@ -20,8 +20,8 @@ th:first-child { text-align: left; }
 </style>
 <h1>Async keyed lock benchmarks</h1>
 
-<a href="https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/commit/7288301d756e4213377f3a5b8d4f30bd8678180b">7288301d</a> &middot;
-<a href="https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/runs/51294868321/attempts/1">Run and reports</a> &middot;
+<a href="https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/commit/1b94835ee979a67a01c13153a77cf96481dcb431">1b94835e</a> &middot;
+<a href="https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/runs/51403208047/attempts/1">Run and reports</a> &middot;
 <a href="./history/">History</a> &middot; <a href="https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks">Source</a>
 <p><a href="#DictionaryBenchmarks">Dictionary-based locks</a> &middot; Each active key has its own lock, so unrelated keys can proceed independently. Tracking entries and cleaning them up costs time and memory, especially when many keys are active. Pooling can reduce allocations.</p>
 <p><a href="#StripingBenchmarks">Lock striping</a> &middot; A key hashes to one of a fixed number of locks. This bounds lock storage and avoids managing per-key entries. Different keys can share a stripe and block one another. More stripes reduce collisions at the cost of more memory. These tests always reuse key strings.</p>
@@ -32,1048 +32,1396 @@ Lower is better. Green marks the lowest time and allocations.</p>
 
 <h2 id="DictionaryBenchmarks">Dictionary-based locks</h2><p>Baseline &middot; AsyncKeyedLocker with pooling</p>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>20,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>3.99</td><td>1.00</td>
-<td class="best">1.04</td><td>1.00</td></tr>
+<td>19.16</td><td>1.00</td>
+<td>4.58</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>2.17</td><td>0.54</td>
-<td>3.56</td><td>3.42</td></tr>
+<td>20.73</td><td>1.08</td>
+<td>17.55</td><td>3.83</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>5.26</td><td>1.32</td>
-<td>2.80</td><td>2.69</td></tr>
+<td>19.46</td><td>1.02</td>
+<td>20.60</td><td>4.50</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">2.13</td><td>0.53</td>
-<td>2.87</td><td>2.76</td></tr>
+<td>17.67</td><td>0.92</td>
+<td>13.73</td><td>3.00</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>3.73</td><td>0.93</td>
-<td>1.43</td><td>1.38</td></tr>
+<td class="best">11.49</td><td>0.60</td>
+<td class="best">3.81</td><td>0.83</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>8.96</td><td>2.24</td>
-<td>3.29</td><td>3.16</td></tr>
+<td>24.28</td><td>1.27</td>
+<td>16.02</td><td>3.50</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>2.78</td><td>0.70</td>
-<td>9.52</td><td>9.15</td></tr>
+<td>28.63</td><td>1.49</td>
+<td>48.07</td><td>10.50</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>2.61</td><td>0.65</td>
-<td>3.96</td><td>3.80</td></tr>
+<td>24.09</td><td>1.26</td>
+<td>19.07</td><td>4.17</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>4.87</td><td>1.22</td>
-<td>5.91</td><td>5.68</td></tr>
+<td>19.45</td><td>1.02</td>
+<td>29.75</td><td>6.50</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>3.23</td><td>0.81</td>
-<td>2.33</td><td>2.24</td></tr>
+<td>29.34</td><td>1.53</td>
+<td>10.68</td><td>2.33</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>20,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>4.73</td><td>1.00</td>
-<td class="best">1.64</td><td>1.00</td></tr>
+<td>23.33</td><td>1.00</td>
+<td>7.63</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>2.48</td><td>0.52</td>
-<td>4.16</td><td>2.53</td></tr>
+<td>23.39</td><td>1.00</td>
+<td>20.60</td><td>2.70</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>5.41</td><td>1.15</td>
-<td>3.40</td><td>2.07</td></tr>
+<td>21.40</td><td>0.92</td>
+<td>23.65</td><td>3.10</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">1.79</td><td>0.38</td>
-<td>3.46</td><td>2.11</td></tr>
+<td>18.31</td><td>0.79</td>
+<td>16.78</td><td>2.20</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>5.00</td><td>1.06</td>
-<td>2.51</td><td>1.53</td></tr>
+<td class="best">12.45</td><td>0.53</td>
+<td class="best">6.87</td><td>0.90</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>8.70</td><td>1.84</td>
-<td>3.89</td><td>2.37</td></tr>
+<td>26.39</td><td>1.13</td>
+<td>19.07</td><td>2.50</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>2.80</td><td>0.59</td>
-<td>10.13</td><td>6.17</td></tr>
+<td>32.87</td><td>1.41</td>
+<td>51.12</td><td>6.70</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>2.37</td><td>0.50</td>
-<td>4.56</td><td>2.78</td></tr>
+<td>26.24</td><td>1.12</td>
+<td>22.13</td><td>2.90</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>5.37</td><td>1.14</td>
-<td>6.51</td><td>3.97</td></tr>
+<td>19.36</td><td>0.83</td>
+<td>32.81</td><td>4.30</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>3.25</td><td>0.69</td>
-<td>2.93</td><td>1.79</td></tr>
+<td>29.73</td><td>1.27</td>
+<td>13.73</td><td>1.80</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>20,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>6.95</td><td>1.00</td>
-<td class="best">7.52</td><td>1.00</td></tr>
+<td>70.31</td><td>1.00</td>
+<td>36.62</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>5.94</td><td>0.85</td>
-<td>9.99</td><td>1.33</td></tr>
+<td>71.01</td><td>1.01</td>
+<td>49.59</td><td>1.35</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>7.26</td><td>1.04</td>
-<td>9.22</td><td>1.23</td></tr>
+<td>65.63</td><td>0.93</td>
+<td>52.64</td><td>1.44</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">5.88</td><td>0.85</td>
-<td>9.31</td><td>1.24</td></tr>
+<td>64.07</td><td>0.91</td>
+<td>45.78</td><td>1.25</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>7.75</td><td>1.11</td>
-<td>8.31</td><td>1.11</td></tr>
+<td class="best">49.92</td><td>0.71</td>
+<td class="best">35.86</td><td>0.98</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>11.10</td><td>1.60</td>
-<td>9.71</td><td>1.29</td></tr>
+<td>59.36</td><td>0.84</td>
+<td>48.07</td><td>1.31</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>6.91</td><td>0.99</td>
-<td>15.85</td><td>2.11</td></tr>
+<td>72.64</td><td>1.03</td>
+<td>80.11</td><td>2.19</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>6.22</td><td>0.90</td>
-<td>10.42</td><td>1.39</td></tr>
+<td>55.70</td><td>0.79</td>
+<td>51.12</td><td>1.40</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>7.15</td><td>1.03</td>
-<td>12.30</td><td>1.64</td></tr>
+<td>66.53</td><td>0.95</td>
+<td>61.80</td><td>1.69</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>7.33</td><td>1.05</td>
-<td>8.83</td><td>1.17</td></tr>
+<td>61.05</td><td>0.87</td>
+<td>42.72</td><td>1.17</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>20,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>6.72</td><td>1.00</td>
-<td class="best">8.11</td><td>1.00</td></tr>
+<td>72.07</td><td>1.00</td>
+<td>39.67</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td class="best">5.89</td><td>0.88</td>
-<td>10.59</td><td>1.31</td></tr>
+<td>67.78</td><td>0.94</td>
+<td>52.64</td><td>1.33</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>7.67</td><td>1.14</td>
-<td>9.82</td><td>1.21</td></tr>
+<td>67.46</td><td>0.94</td>
+<td>55.69</td><td>1.40</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td>6.27</td><td>0.93</td>
-<td>9.91</td><td>1.22</td></tr>
+<td>65.96</td><td>0.92</td>
+<td>48.83</td><td>1.23</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>8.20</td><td>1.22</td>
-<td>8.67</td><td>1.07</td></tr>
+<td class="best">51.87</td><td>0.72</td>
+<td class="best">38.91</td><td>0.98</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>12.59</td><td>1.87</td>
-<td>10.31</td><td>1.27</td></tr>
+<td>61.21</td><td>0.85</td>
+<td>51.12</td><td>1.29</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>6.87</td><td>1.02</td>
-<td>16.46</td><td>2.03</td></tr>
+<td>76.61</td><td>1.06</td>
+<td>83.16</td><td>2.10</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>6.54</td><td>0.97</td>
-<td>11.03</td><td>1.36</td></tr>
+<td>56.91</td><td>0.79</td>
+<td>54.17</td><td>1.37</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>7.55</td><td>1.12</td>
-<td>12.92</td><td>1.59</td></tr>
+<td>65.63</td><td>0.91</td>
+<td>64.85</td><td>1.63</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>7.31</td><td>1.09</td>
-<td>9.43</td><td>1.16</td></tr>
+<td>62.12</td><td>0.86</td>
+<td>45.78</td><td>1.15</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>20,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>21.51</td><td>1.00</td>
-<td class="best">33.17</td><td>1.00</td></tr>
+<td class="best">312.40</td><td>1.00</td>
+<td>164.79</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>21.12</td><td>0.98</td>
-<td>35.63</td><td>1.07</td></tr>
+<td>317.19</td><td>1.02</td>
+<td>177.76</td><td>1.08</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>21.42</td><td>1.00</td>
-<td>34.85</td><td>1.05</td></tr>
+<td>315.72</td><td>1.01</td>
+<td>180.82</td><td>1.10</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">21.07</td><td>0.98</td>
-<td>34.96</td><td>1.05</td></tr>
+<td>319.27</td><td>1.02</td>
+<td>173.95</td><td>1.06</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>22.82</td><td>1.06</td>
-<td>34.28</td><td>1.03</td></tr>
+<td>366.38</td><td>1.17</td>
+<td class="best">164.03</td><td>1.00</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>24.75</td><td>1.15</td>
-<td>35.37</td><td>1.07</td></tr>
+<td>357.53</td><td>1.14</td>
+<td>176.24</td><td>1.07</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>22.18</td><td>1.03</td>
-<td>41.46</td><td>1.25</td></tr>
+<td>335.56</td><td>1.07</td>
+<td>208.28</td><td>1.26</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>22.07</td><td>1.03</td>
-<td>36.10</td><td>1.09</td></tr>
+<td>330.53</td><td>1.06</td>
+<td>179.29</td><td>1.09</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>21.59</td><td>1.00</td>
-<td>37.94</td><td>1.14</td></tr>
+<td>343.49</td><td>1.10</td>
+<td>189.97</td><td>1.15</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>22.72</td><td>1.06</td>
-<td>34.50</td><td>1.04</td></tr>
+<td>332.19</td><td>1.06</td>
+<td>170.90</td><td>1.04</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>20,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>22.41</td><td>1.00</td>
-<td class="best">33.78</td><td>1.00</td></tr>
+<td>337.14</td><td>1.00</td>
+<td>167.85</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>21.78</td><td>0.97</td>
-<td>36.23</td><td>1.07</td></tr>
+<td>334.14</td><td>0.99</td>
+<td>180.82</td><td>1.08</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>23.51</td><td>1.05</td>
-<td>35.46</td><td>1.05</td></tr>
+<td>322.36</td><td>0.96</td>
+<td>183.87</td><td>1.10</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">21.34</td><td>0.95</td>
-<td>35.56</td><td>1.05</td></tr>
+<td>329.03</td><td>0.98</td>
+<td>177.00</td><td>1.05</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>22.60</td><td>1.01</td>
-<td>34.90</td><td>1.03</td></tr>
+<td>317.87</td><td>0.94</td>
+<td class="best">167.08</td><td>1.00</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>25.37</td><td>1.13</td>
-<td>35.98</td><td>1.07</td></tr>
+<td>336.90</td><td>1.00</td>
+<td>179.29</td><td>1.07</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>22.85</td><td>1.02</td>
-<td>42.06</td><td>1.25</td></tr>
+<td>324.95</td><td>0.96</td>
+<td>211.33</td><td>1.26</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>21.95</td><td>0.98</td>
-<td>36.70</td><td>1.09</td></tr>
+<td>323.59</td><td>0.96</td>
+<td>182.34</td><td>1.09</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>22.37</td><td>1.00</td>
-<td>38.54</td><td>1.14</td></tr>
+<td class="best">313.56</td><td>0.93</td>
+<td>193.02</td><td>1.15</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>23.45</td><td>1.05</td>
-<td>35.11</td><td>1.04</td></tr>
+<td>363.37</td><td>1.08</td>
+<td>173.95</td><td>1.04</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>2,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>429.02</td><td>1.00</td>
-<td class="best">110.00</td><td>1.00</td></tr>
+<td>47.40</td><td>1.00</td>
+<td class="best">4.58</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>288.92</td><td>0.67</td>
-<td>356.76</td><td>3.24</td></tr>
+<td>24.06</td><td>0.51</td>
+<td>17.55</td><td>3.83</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>526.85</td><td>1.23</td>
-<td>283.97</td><td>2.58</td></tr>
+<td>54.11</td><td>1.14</td>
+<td>20.60</td><td>4.50</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">218.43</td><td>0.51</td>
-<td>290.55</td><td>2.64</td></tr>
+<td>27.46</td><td>0.58</td>
+<td>13.74</td><td>3.00</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>521.76</td><td>1.22</td>
-<td>194.00</td><td>1.76</td></tr>
+<td class="best">19.31</td><td>0.41</td>
+<td>5.78</td><td>1.26</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>1,118.59</td><td>2.61</td>
-<td>331.05</td><td>3.01</td></tr>
+<td>82.54</td><td>1.74</td>
+<td>16.03</td><td>3.50</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>356.00</td><td>0.83</td>
-<td>944.75</td><td>8.59</td></tr>
+<td>28.08</td><td>0.59</td>
+<td>48.06</td><td>10.49</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>333.79</td><td>0.78</td>
-<td>404.95</td><td>3.68</td></tr>
+<td>22.45</td><td>0.47</td>
+<td>19.08</td><td>4.16</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>615.87</td><td>1.44</td>
-<td>587.05</td><td>5.34</td></tr>
+<td>48.23</td><td>1.02</td>
+<td>29.75</td><td>6.49</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>359.61</td><td>0.84</td>
-<td>241.66</td><td>2.20</td></tr>
+<td>29.07</td><td>0.61</td>
+<td>10.69</td><td>2.33</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>2,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>443.20</td><td>1.00</td>
-<td class="best">168.62</td><td>1.00</td></tr>
+<td>46.35</td><td>1.00</td>
+<td class="best">7.63</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>307.64</td><td>0.69</td>
-<td>417.29</td><td>2.47</td></tr>
+<td class="best">23.89</td><td>0.52</td>
+<td>20.60</td><td>2.70</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>547.22</td><td>1.23</td>
-<td>344.12</td><td>2.04</td></tr>
+<td>55.20</td><td>1.19</td>
+<td>23.65</td><td>3.10</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">245.46</td><td>0.55</td>
-<td>350.06</td><td>2.08</td></tr>
+<td>27.65</td><td>0.60</td>
+<td>16.79</td><td>2.20</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>562.66</td><td>1.27</td>
-<td>239.48</td><td>1.42</td></tr>
+<td>25.52</td><td>0.55</td>
+<td>10.00</td><td>1.31</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>1,384.79</td><td>3.12</td>
-<td>391.16</td><td>2.32</td></tr>
+<td>82.91</td><td>1.79</td>
+<td>19.08</td><td>2.50</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>366.27</td><td>0.83</td>
-<td>1,005.70</td><td>5.96</td></tr>
+<td>29.38</td><td>0.63</td>
+<td>51.12</td><td>6.70</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>322.01</td><td>0.73</td>
-<td>460.55</td><td>2.73</td></tr>
+<td>26.53</td><td>0.57</td>
+<td>22.13</td><td>2.90</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>662.68</td><td>1.50</td>
-<td>647.00</td><td>3.84</td></tr>
+<td>49.36</td><td>1.06</td>
+<td>32.80</td><td>4.30</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>356.10</td><td>0.80</td>
-<td>307.34</td><td>1.82</td></tr>
+<td>29.65</td><td>0.64</td>
+<td>13.74</td><td>1.80</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>2,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>817.48</td><td>1.00</td>
-<td class="best">764.61</td><td>1.00</td></tr>
+<td>43.01</td><td>1.00</td>
+<td class="best">36.63</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>781.40</td><td>0.96</td>
-<td>1,001.87</td><td>1.31</td></tr>
+<td>36.01</td><td>0.84</td>
+<td>49.59</td><td>1.35</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>871.54</td><td>1.07</td>
-<td>923.98</td><td>1.21</td></tr>
+<td>67.41</td><td>1.57</td>
+<td>52.65</td><td>1.44</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">715.32</td><td>0.88</td>
-<td>943.97</td><td>1.23</td></tr>
+<td>39.69</td><td>0.92</td>
+<td>45.79</td><td>1.25</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>1,070.00</td><td>1.31</td>
-<td>900.85</td><td>1.18</td></tr>
+<td>54.22</td><td>1.26</td>
+<td>40.84</td><td>1.12</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>1,259.53</td><td>1.54</td>
-<td>975.41</td><td>1.28</td></tr>
+<td>77.88</td><td>1.81</td>
+<td>48.07</td><td>1.31</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>925.97</td><td>1.13</td>
-<td>1,555.51</td><td>2.03</td></tr>
+<td>42.18</td><td>0.98</td>
+<td>80.10</td><td>2.19</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>840.60</td><td>1.03</td>
-<td>1,061.79</td><td>1.39</td></tr>
+<td class="best">32.00</td><td>0.74</td>
+<td>51.13</td><td>1.40</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>881.88</td><td>1.08</td>
-<td>1,226.74</td><td>1.60</td></tr>
+<td>62.72</td><td>1.46</td>
+<td>61.79</td><td>1.69</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>918.52</td><td>1.12</td>
-<td>914.89</td><td>1.20</td></tr>
+<td>42.43</td><td>0.99</td>
+<td>42.74</td><td>1.17</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>2,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>852.60</td><td>1.00</td>
-<td class="best">829.11</td><td>1.00</td></tr>
+<td>46.46</td><td>1.00</td>
+<td class="best">39.68</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>829.57</td><td>0.97</td>
-<td>1,063.31</td><td>1.28</td></tr>
+<td>37.55</td><td>0.81</td>
+<td>52.65</td><td>1.33</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>898.31</td><td>1.05</td>
-<td>984.53</td><td>1.19</td></tr>
+<td>63.57</td><td>1.37</td>
+<td>55.70</td><td>1.40</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">781.39</td><td>0.92</td>
-<td>1,001.48</td><td>1.21</td></tr>
+<td>39.72</td><td>0.85</td>
+<td>48.84</td><td>1.23</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>1,085.41</td><td>1.27</td>
-<td>935.51</td><td>1.13</td></tr>
+<td>54.33</td><td>1.17</td>
+<td>43.67</td><td>1.10</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>1,306.77</td><td>1.53</td>
-<td>1,034.14</td><td>1.25</td></tr>
+<td>85.89</td><td>1.85</td>
+<td>51.12</td><td>1.29</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>978.52</td><td>1.15</td>
-<td>1,625.34</td><td>1.96</td></tr>
+<td>41.64</td><td>0.90</td>
+<td>83.15</td><td>2.10</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>870.48</td><td>1.02</td>
-<td>1,123.00</td><td>1.35</td></tr>
+<td class="best">34.23</td><td>0.74</td>
+<td>54.18</td><td>1.37</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>923.23</td><td>1.08</td>
-<td>1,287.34</td><td>1.55</td></tr>
+<td>65.46</td><td>1.41</td>
+<td>64.84</td><td>1.63</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>917.44</td><td>1.08</td>
-<td>966.64</td><td>1.17</td></tr>
+<td>40.74</td><td>0.88</td>
+<td>45.79</td><td>1.15</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>2,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>2,744.84</td><td>1.00</td>
-<td class="best">3,361.93</td><td>1.00</td></tr>
+<td>99.23</td><td>1.00</td>
+<td class="best">164.81</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>2,749.58</td><td>1.00</td>
-<td>3,571.35</td><td>1.06</td></tr>
+<td>95.66</td><td>0.96</td>
+<td>177.77</td><td>1.08</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>2,502.39</td><td>0.91</td>
-<td>3,491.36</td><td>1.04</td></tr>
+<td>98.99</td><td>1.00</td>
+<td>180.82</td><td>1.10</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">2,396.34</td><td>0.87</td>
-<td>3,509.70</td><td>1.04</td></tr>
+<td>95.11</td><td>0.96</td>
+<td>173.96</td><td>1.06</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>2,748.02</td><td>1.00</td>
-<td>3,465.19</td><td>1.03</td></tr>
+<td>106.07</td><td>1.07</td>
+<td>169.67</td><td>1.03</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>3,082.40</td><td>1.12</td>
-<td>3,548.66</td><td>1.06</td></tr>
+<td>116.20</td><td>1.17</td>
+<td>176.25</td><td>1.07</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>2,599.57</td><td>0.95</td>
-<td>4,122.79</td><td>1.23</td></tr>
+<td>99.42</td><td>1.00</td>
+<td>208.27</td><td>1.26</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>2,807.53</td><td>1.02</td>
-<td>3,650.19</td><td>1.09</td></tr>
+<td class="best">92.87</td><td>0.94</td>
+<td>179.30</td><td>1.09</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>3,022.77</td><td>1.10</td>
-<td>3,776.11</td><td>1.12</td></tr>
+<td>97.85</td><td>0.99</td>
+<td>189.97</td><td>1.15</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>3,183.35</td><td>1.16</td>
-<td>3,511.00</td><td>1.04</td></tr>
+<td>97.38</td><td>0.98</td>
+<td>170.92</td><td>1.04</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>2,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>2,877.68</td><td>1.00</td>
-<td class="best">3,410.13</td><td>1.00</td></tr>
+<td>97.39</td><td>1.00</td>
+<td class="best">167.86</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>2,684.99</td><td>0.93</td>
-<td>3,631.31</td><td>1.06</td></tr>
+<td>96.27</td><td>0.99</td>
+<td>180.82</td><td>1.08</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>2,622.65</td><td>0.91</td>
-<td>3,553.25</td><td>1.04</td></tr>
+<td>98.12</td><td>1.01</td>
+<td>183.87</td><td>1.10</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">2,609.50</td><td>0.91</td>
-<td>3,585.59</td><td>1.05</td></tr>
+<td>97.58</td><td>1.00</td>
+<td>177.02</td><td>1.05</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>2,646.40</td><td>0.92</td>
-<td>3,515.88</td><td>1.03</td></tr>
+<td>114.17</td><td>1.17</td>
+<td>173.68</td><td>1.03</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>2,822.74</td><td>0.98</td>
-<td>3,612.48</td><td>1.06</td></tr>
+<td>121.01</td><td>1.24</td>
+<td>179.29</td><td>1.07</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>2,682.27</td><td>0.93</td>
-<td>4,164.85</td><td>1.22</td></tr>
+<td>100.66</td><td>1.03</td>
+<td>211.32</td><td>1.26</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>2,924.61</td><td>1.02</td>
-<td>3,709.13</td><td>1.09</td></tr>
+<td class="best">91.85</td><td>0.94</td>
+<td>182.36</td><td>1.09</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>2,927.66</td><td>1.02</td>
-<td>3,841.98</td><td>1.13</td></tr>
+<td>97.61</td><td>1.00</td>
+<td>193.02</td><td>1.15</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>3,030.41</td><td>1.05</td>
-<td>3,568.46</td><td>1.05</td></tr>
+<td>97.71</td><td>1.00</td>
+<td>173.97</td><td>1.04</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>1,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>199.93</td><td>1.00</td>
-<td class="best">45.90</td><td>1.00</td></tr>
+<td>25.32</td><td>1.00</td>
+<td class="best">4.69</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>126.00</td><td>0.63</td>
-<td>175.52</td><td>3.82</td></tr>
+<td>15.02</td><td>0.59</td>
+<td>17.58</td><td>3.75</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>238.04</td><td>1.19</td>
-<td>137.41</td><td>2.99</td></tr>
+<td>34.94</td><td>1.38</td>
+<td>20.63</td><td>4.40</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">81.71</td><td>0.41</td>
-<td>137.45</td><td>2.99</td></tr>
+<td class="best">12.95</td><td>0.51</td>
+<td>13.89</td><td>2.96</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>222.39</td><td>1.11</td>
-<td>63.58</td><td>1.39</td></tr>
+<td>25.34</td><td>1.00</td>
+<td>6.73</td><td>1.43</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>434.94</td><td>2.18</td>
-<td>160.30</td><td>3.49</td></tr>
+<td>51.56</td><td>2.04</td>
+<td>16.09</td><td>3.43</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>122.11</td><td>0.61</td>
-<td>480.57</td><td>10.47</td></tr>
+<td>17.01</td><td>0.67</td>
+<td>47.95</td><td>10.22</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>142.74</td><td>0.71</td>
-<td>190.88</td><td>4.16</td></tr>
+<td>17.35</td><td>0.69</td>
+<td>19.19</td><td>4.09</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>229.21</td><td>1.15</td>
-<td>297.48</td><td>6.48</td></tr>
+<td>33.57</td><td>1.33</td>
+<td>29.67</td><td>6.33</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>160.31</td><td>0.80</td>
-<td>107.04</td><td>2.33</td></tr>
+<td>18.29</td><td>0.72</td>
+<td>10.87</td><td>2.32</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>1,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>208.98</td><td>1.00</td>
-<td class="best">76.42</td><td>1.00</td></tr>
+<td>27.96</td><td>1.00</td>
+<td class="best">7.73</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>124.63</td><td>0.60</td>
-<td>206.04</td><td>2.70</td></tr>
+<td>16.32</td><td>0.58</td>
+<td>20.63</td><td>2.67</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>237.89</td><td>1.14</td>
-<td>167.92</td><td>2.20</td></tr>
+<td>35.09</td><td>1.25</td>
+<td>23.67</td><td>3.06</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">83.29</td><td>0.40</td>
-<td>167.95</td><td>2.20</td></tr>
+<td class="best">12.32</td><td>0.44</td>
+<td>16.94</td><td>2.19</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>248.24</td><td>1.19</td>
-<td>103.66</td><td>1.36</td></tr>
+<td>30.09</td><td>1.08</td>
+<td>10.04</td><td>1.30</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>428.85</td><td>2.05</td>
-<td>190.82</td><td>2.50</td></tr>
+<td>51.64</td><td>1.85</td>
+<td>19.13</td><td>2.47</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>126.23</td><td>0.60</td>
-<td>511.09</td><td>6.69</td></tr>
+<td>17.85</td><td>0.64</td>
+<td>51.00</td><td>6.60</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>124.35</td><td>0.60</td>
-<td>221.39</td><td>2.90</td></tr>
+<td>15.97</td><td>0.57</td>
+<td>22.24</td><td>2.88</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>247.53</td><td>1.18</td>
-<td>327.99</td><td>4.29</td></tr>
+<td>34.34</td><td>1.23</td>
+<td>32.74</td><td>4.23</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>152.66</td><td>0.73</td>
-<td>137.56</td><td>1.80</td></tr>
+<td>19.09</td><td>0.68</td>
+<td>13.92</td><td>1.80</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>1,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>460.80</td><td>1.00</td>
-<td class="best">366.40</td><td>1.00</td></tr>
+<td>43.07</td><td>1.00</td>
+<td class="best">36.80</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>390.46</td><td>0.85</td>
-<td>495.99</td><td>1.35</td></tr>
+<td>38.50</td><td>0.89</td>
+<td>49.65</td><td>1.35</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>585.56</td><td>1.27</td>
-<td>457.84</td><td>1.25</td></tr>
+<td>46.08</td><td>1.07</td>
+<td>52.68</td><td>1.43</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">336.36</td><td>0.73</td>
-<td>457.93</td><td>1.25</td></tr>
+<td class="best">37.26</td><td>0.87</td>
+<td>45.99</td><td>1.25</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>625.34</td><td>1.36</td>
-<td>396.60</td><td>1.08</td></tr>
+<td>48.02</td><td>1.11</td>
+<td>40.82</td><td>1.11</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>986.69</td><td>2.14</td>
-<td>480.74</td><td>1.31</td></tr>
+<td>99.01</td><td>2.30</td>
+<td>48.14</td><td>1.31</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>406.47</td><td>0.88</td>
-<td>800.92</td><td>2.19</td></tr>
+<td>47.21</td><td>1.10</td>
+<td>79.90</td><td>2.17</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>338.70</td><td>0.74</td>
-<td>511.46</td><td>1.40</td></tr>
+<td>43.11</td><td>1.00</td>
+<td>51.34</td><td>1.40</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>572.66</td><td>1.24</td>
-<td>617.89</td><td>1.69</td></tr>
+<td>44.19</td><td>1.03</td>
+<td>61.73</td><td>1.68</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>438.50</td><td>0.95</td>
-<td>427.60</td><td>1.17</td></tr>
+<td>46.24</td><td>1.07</td>
+<td>43.02</td><td>1.17</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>1,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>487.87</td><td>1.00</td>
-<td class="best">396.93</td><td>1.00</td></tr>
+<td>43.11</td><td>1.00</td>
+<td class="best">39.86</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>397.14</td><td>0.81</td>
-<td>526.50</td><td>1.33</td></tr>
+<td class="best">38.39</td><td>0.89</td>
+<td>52.69</td><td>1.32</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>645.68</td><td>1.32</td>
-<td>488.35</td><td>1.23</td></tr>
+<td>47.30</td><td>1.10</td>
+<td>55.72</td><td>1.40</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td class="best">338.43</td><td>0.69</td>
-<td>488.48</td><td>1.23</td></tr>
+<td>39.05</td><td>0.91</td>
+<td>49.04</td><td>1.23</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>592.36</td><td>1.21</td>
-<td>428.27</td><td>1.08</td></tr>
+<td>48.08</td><td>1.12</td>
+<td>43.80</td><td>1.10</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>919.84</td><td>1.89</td>
-<td>511.25</td><td>1.29</td></tr>
+<td>97.29</td><td>2.26</td>
+<td>51.18</td><td>1.28</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>424.92</td><td>0.87</td>
-<td>831.39</td><td>2.09</td></tr>
+<td>45.86</td><td>1.06</td>
+<td>82.92</td><td>2.08</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>348.34</td><td>0.71</td>
-<td>541.88</td><td>1.37</td></tr>
+<td>43.15</td><td>1.00</td>
+<td>54.37</td><td>1.36</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>595.94</td><td>1.22</td>
-<td>648.41</td><td>1.63</td></tr>
+<td>45.53</td><td>1.06</td>
+<td>64.78</td><td>1.63</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>446.22</td><td>0.91</td>
-<td>458.17</td><td>1.15</td></tr>
+<td>46.73</td><td>1.08</td>
+<td>46.09</td><td>1.16</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>1,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>1,451.13</td><td>1.00</td>
-<td class="best">1,648.29</td><td>1.00</td></tr>
+<td>146.96</td><td>1.00</td>
+<td class="best">165.08</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>1,493.44</td><td>1.03</td>
-<td>1,777.75</td><td>1.08</td></tr>
+<td>148.17</td><td>1.01</td>
+<td>177.85</td><td>1.08</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td class="best">1,422.81</td><td>0.98</td>
-<td>1,739.58</td><td>1.06</td></tr>
+<td>149.09</td><td>1.01</td>
+<td>180.86</td><td>1.10</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td>1,460.69</td><td>1.01</td>
-<td>1,739.81</td><td>1.06</td></tr>
+<td class="best">144.72</td><td>0.98</td>
+<td>174.24</td><td>1.06</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td>1,430.71</td><td>0.99</td>
-<td>1,675.65</td><td>1.02</td></tr>
+<td>150.51</td><td>1.02</td>
+<td>168.60</td><td>1.02</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>1,629.74</td><td>1.12</td>
-<td>1,762.57</td><td>1.07</td></tr>
+<td>170.11</td><td>1.16</td>
+<td>176.38</td><td>1.07</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>1,481.52</td><td>1.02</td>
-<td>2,082.51</td><td>1.26</td></tr>
+<td>152.83</td><td>1.04</td>
+<td>207.98</td><td>1.26</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>1,458.64</td><td>1.01</td>
-<td>1,793.33</td><td>1.09</td></tr>
+<td>152.60</td><td>1.04</td>
+<td>179.64</td><td>1.09</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>1,457.97</td><td>1.00</td>
-<td>1,899.61</td><td>1.15</td></tr>
+<td>149.17</td><td>1.01</td>
+<td>189.87</td><td>1.15</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>1,478.19</td><td>1.02</td>
-<td>1,709.59</td><td>1.04</td></tr>
+<td>149.93</td><td>1.02</td>
+<td>171.37</td><td>1.04</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
-<p>1,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>1,419.51</td><td>1.00</td>
-<td class="best">1,678.81</td><td>1.00</td></tr>
+<td>145.53</td><td>1.00</td>
+<td class="best">168.12</td><td>1.00</td></tr>
 <tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>1,429.39</td><td>1.01</td>
-<td>1,808.26</td><td>1.08</td></tr>
+<td class="best">143.33</td><td>0.98</td>
+<td>180.89</td><td>1.08</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
 <td>Local source</td>
-<td>1,492.54</td><td>1.05</td>
-<td>1,770.10</td><td>1.05</td></tr>
+<td>147.97</td><td>1.02</td>
+<td>183.90</td><td>1.09</td></tr>
 <tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
 <td>Local source</td>
-<td>1,420.92</td><td>1.00</td>
-<td>1,770.27</td><td>1.05</td></tr>
+<td>150.37</td><td>1.03</td>
+<td>177.34</td><td>1.05</td></tr>
 <tr><th scope="row">AsyncKeyLock by usercode</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
-<td class="best">1,410.49</td><td>0.99</td>
-<td>1,711.83</td><td>1.02</td></tr>
+<td>147.91</td><td>1.02</td>
+<td>171.75</td><td>1.02</td></tr>
 <tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
 <td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
-<td>1,626.83</td><td>1.15</td>
-<td>1,793.06</td><td>1.07</td></tr>
+<td>165.90</td><td>1.14</td>
+<td>179.44</td><td>1.07</td></tr>
 <tr><th scope="row">Dao.IndividualLock</th>
 <td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
-<td>1,550.38</td><td>1.09</td>
-<td>2,112.88</td><td>1.26</td></tr>
+<td>150.26</td><td>1.03</td>
+<td>210.99</td><td>1.26</td></tr>
 <tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>1,521.18</td><td>1.07</td>
-<td>1,823.83</td><td>1.09</td></tr>
+<td>144.18</td><td>0.99</td>
+<td>182.64</td><td>1.09</td></tr>
 <tr><th scope="row">NeoSmart.Synchronization</th>
 <td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
-<td>1,435.63</td><td>1.01</td>
-<td>1,930.14</td><td>1.15</td></tr>
+<td>145.16</td><td>1.00</td>
+<td>192.90</td><td>1.15</td></tr>
 <tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
 <td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
-<td>1,517.83</td><td>1.07</td>
-<td>1,740.14</td><td>1.04</td></tr>
+<td>151.86</td><td>1.04</td>
+<td>174.40</td><td>1.04</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>20.28</td><td>1.00</td>
+<td class="best">5.95</td><td>1.00</td></tr>
+<tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>12.10</td><td>0.60</td>
+<td>17.93</td><td>3.01</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
+<td>Local source</td>
+<td>25.41</td><td>1.25</td>
+<td>20.92</td><td>3.52</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
+<td>Local source</td>
+<td class="best">9.82</td><td>0.48</td>
+<td>15.60</td><td>2.62</td></tr>
+<tr><th scope="row">AsyncKeyLock by usercode</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
+<td>17.58</td><td>0.87</td>
+<td>10.51</td><td>1.77</td></tr>
+<tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
+<td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
+<td>32.91</td><td>1.62</td>
+<td>16.78</td><td>2.82</td></tr>
+<tr><th scope="row">Dao.IndividualLock</th>
+<td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
+<td>12.00</td><td>0.59</td>
+<td>46.52</td><td>7.82</td></tr>
+<tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td>12.16</td><td>0.60</td>
+<td>20.57</td><td>3.46</td></tr>
+<tr><th scope="row">NeoSmart.Synchronization</th>
+<td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
+<td>22.97</td><td>1.13</td>
+<td>28.98</td><td>4.87</td></tr>
+<tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
+<td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
+<td>14.99</td><td>0.74</td>
+<td>12.91</td><td>2.17</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>19.91</td><td>1.00</td>
+<td class="best">8.89</td><td>1.00</td></tr>
+<tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>13.06</td><td>0.66</td>
+<td>20.92</td><td>2.35</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
+<td>Local source</td>
+<td>24.95</td><td>1.25</td>
+<td>23.88</td><td>2.69</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
+<td>Local source</td>
+<td class="best">9.06</td><td>0.45</td>
+<td>18.51</td><td>2.08</td></tr>
+<tr><th scope="row">AsyncKeyLock by usercode</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
+<td>18.10</td><td>0.91</td>
+<td>12.68</td><td>1.43</td></tr>
+<tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
+<td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
+<td>42.35</td><td>2.13</td>
+<td>19.80</td><td>2.23</td></tr>
+<tr><th scope="row">Dao.IndividualLock</th>
+<td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
+<td>12.57</td><td>0.63</td>
+<td>49.61</td><td>5.58</td></tr>
+<tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td>14.11</td><td>0.71</td>
+<td>23.54</td><td>2.65</td></tr>
+<tr><th scope="row">NeoSmart.Synchronization</th>
+<td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
+<td>23.58</td><td>1.18</td>
+<td>32.08</td><td>3.61</td></tr>
+<tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
+<td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
+<td>14.85</td><td>0.75</td>
+<td>15.87</td><td>1.78</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>53.09</td><td>1.00</td>
+<td class="best">38.77</td><td>1.00</td></tr>
+<tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>49.49</td><td>0.93</td>
+<td>50.22</td><td>1.30</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
+<td>Local source</td>
+<td>66.43</td><td>1.25</td>
+<td>52.98</td><td>1.37</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
+<td>Local source</td>
+<td>49.87</td><td>0.94</td>
+<td>48.43</td><td>1.25</td></tr>
+<tr><th scope="row">AsyncKeyLock by usercode</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
+<td>68.80</td><td>1.30</td>
+<td>44.23</td><td>1.14</td></tr>
+<tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
+<td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
+<td>94.74</td><td>1.78</td>
+<td>49.03</td><td>1.26</td></tr>
+<tr><th scope="row">Dao.IndividualLock</th>
+<td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
+<td>53.92</td><td>1.02</td>
+<td>77.71</td><td>2.00</td></tr>
+<tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td class="best">47.53</td><td>0.90</td>
+<td>53.49</td><td>1.38</td></tr>
+<tr><th scope="row">NeoSmart.Synchronization</th>
+<td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
+<td>58.65</td><td>1.10</td>
+<td>60.96</td><td>1.57</td></tr>
+<tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
+<td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
+<td>52.73</td><td>0.99</td>
+<td>45.82</td><td>1.18</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>56.97</td><td>1.00</td>
+<td class="best">41.75</td><td>1.00</td></tr>
+<tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>50.05</td><td>0.88</td>
+<td>53.19</td><td>1.27</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
+<td>Local source</td>
+<td>62.13</td><td>1.09</td>
+<td>55.95</td><td>1.34</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
+<td>Local source</td>
+<td>49.82</td><td>0.87</td>
+<td>51.24</td><td>1.23</td></tr>
+<tr><th scope="row">AsyncKeyLock by usercode</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
+<td>72.00</td><td>1.26</td>
+<td>46.23</td><td>1.11</td></tr>
+<tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
+<td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
+<td>87.75</td><td>1.54</td>
+<td>51.95</td><td>1.24</td></tr>
+<tr><th scope="row">Dao.IndividualLock</th>
+<td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
+<td>52.45</td><td>0.92</td>
+<td>80.84</td><td>1.94</td></tr>
+<tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td class="best">47.29</td><td>0.83</td>
+<td>56.51</td><td>1.35</td></tr>
+<tr><th scope="row">NeoSmart.Synchronization</th>
+<td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
+<td>59.66</td><td>1.05</td>
+<td>63.76</td><td>1.53</td></tr>
+<tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
+<td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
+<td>52.11</td><td>0.91</td>
+<td>48.90</td><td>1.17</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>107.89</td><td>1.00</td>
+<td class="best">167.46</td><td>1.00</td></tr>
+<tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>107.45</td><td>1.00</td>
+<td>178.51</td><td>1.07</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
+<td>Local source</td>
+<td>107.62</td><td>1.00</td>
+<td>181.21</td><td>1.08</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
+<td>Local source</td>
+<td>106.82</td><td>0.99</td>
+<td>176.87</td><td>1.06</td></tr>
+<tr><th scope="row">AsyncKeyLock by usercode</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
+<td>110.69</td><td>1.03</td>
+<td>171.50</td><td>1.02</td></tr>
+<tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
+<td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
+<td>134.15</td><td>1.24</td>
+<td>177.48</td><td>1.06</td></tr>
+<tr><th scope="row">Dao.IndividualLock</th>
+<td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
+<td>110.93</td><td>1.03</td>
+<td>204.91</td><td>1.22</td></tr>
+<tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td class="best">104.87</td><td>0.97</td>
+<td>182.26</td><td>1.09</td></tr>
+<tr><th scope="row">NeoSmart.Synchronization</th>
+<td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
+<td>107.63</td><td>1.00</td>
+<td>189.09</td><td>1.13</td></tr>
+<tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
+<td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
+<td>110.18</td><td>1.02</td>
+<td>174.79</td><td>1.04</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = true</code> (new string per acquisition)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">AsyncKeyedLocker with pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>109.11</td><td>1.00</td>
+<td class="best">170.40</td><td>1.00</td></tr>
+<tr class="featured"><th scope="row">AsyncKeyedLocker without pooling</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>107.96</td><td>0.99</td>
+<td>181.45</td><td>1.06</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Stephen Cleary&#x27;s SO solution</th>
+<td>Local source</td>
+<td>110.63</td><td>1.01</td>
+<td>184.18</td><td>1.08</td></tr>
+<tr><th scope="row">AsyncDuplicateLock, Theodor Zoulias&#x27; SO solution</th>
+<td>Local source</td>
+<td>107.94</td><td>0.99</td>
+<td>180.05</td><td>1.06</td></tr>
+<tr><th scope="row">AsyncKeyLock by usercode</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyLock/1.0.6">1.0.6</a></td>
+<td>114.43</td><td>1.05</td>
+<td>174.72</td><td>1.03</td></tr>
+<tr><th scope="row">AsyncKeyLock from ImageSharp.Web</th>
+<td><a href="https://www.nuget.org/packages/SixLabors.ImageSharp.Web/3.2.0">3.2.0</a></td>
+<td>131.35</td><td>1.20</td>
+<td>180.44</td><td>1.06</td></tr>
+<tr><th scope="row">Dao.IndividualLock</th>
+<td><a href="https://www.nuget.org/packages/Dao.IndividualLock/3.1.1">3.1.1</a></td>
+<td>111.76</td><td>1.02</td>
+<td>208.28</td><td>1.22</td></tr>
+<tr><th scope="row">KeyedSemaphoresDictionary from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td class="best">104.86</td><td>0.96</td>
+<td>185.11</td><td>1.09</td></tr>
+<tr><th scope="row">NeoSmart.Synchronization</th>
+<td><a href="https://www.nuget.org/packages/NeoSmart.Synchronization/1.0.0">1.0.0</a></td>
+<td>107.73</td><td>0.99</td>
+<td>191.98</td><td>1.13</td></tr>
+<tr><th scope="row">Stl.Fusion.AsyncLockSet</th>
+<td><a href="https://www.nuget.org/packages/Stl.Fusion/6.8.11">6.8.11</a></td>
+<td>111.25</td><td>1.02</td>
+<td>177.76</td><td>1.04</td></tr>
 </tbody></table></div></section>
 <h2 id="StripingBenchmarks">Lock striping</h2><p>Baseline &middot; StripedAsyncKeyedLocker</p>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>20,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td class="best">1.07</td><td>1.00</td>
-<td>0.27</td><td>1.00</td></tr>
+<td class="best">17.29</td><td>1.00</td>
+<td class="best">0.00</td><td>&mdash;</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>1.11</td><td>1.03</td>
-<td class="best">0.25</td><td>0.92</td></tr>
+<td>21.32</td><td>1.23</td>
+<td class="best">0.00</td><td>&mdash;</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td>1.20</td><td>1.12</td>
-<td>0.46</td><td>1.69</td></tr>
+<td>27.27</td><td>1.58</td>
+<td class="best">0.00</td><td>&mdash;</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>20,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td class="best">5.38</td><td>1.00</td>
-<td class="best">6.83</td><td>1.00</td></tr>
+<td>75.89</td><td>1.00</td>
+<td class="best">32.04</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>5.48</td><td>1.02</td>
-<td>6.84</td><td>1.00</td></tr>
+<td class="best">55.28</td><td>0.73</td>
+<td class="best">32.04</td><td>1.00</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td>5.43</td><td>1.01</td>
-<td>7.08</td><td>1.04</td></tr>
+<td>76.89</td><td>1.01</td>
+<td class="best">32.04</td><td>1.00</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>20,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>1 worker &times; 100,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>21.12</td><td>1.00</td>
-<td class="best">32.52</td><td>1.00</td></tr>
+<td class="best">335.94</td><td>1.00</td>
+<td class="best">160.22</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td class="best">21.08</td><td>1.00</td>
-<td>32.59</td><td>1.00</td></tr>
+<td>341.64</td><td>1.02</td>
+<td class="best">160.22</td><td>1.00</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td>22.66</td><td>1.07</td>
-<td>32.82</td><td>1.01</td></tr>
+<td>350.72</td><td>1.04</td>
+<td class="best">160.22</td><td>1.00</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>2,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td class="best">104.53</td><td>1.00</td>
-<td>36.29</td><td>1.00</td></tr>
+<td class="best">4.26</td><td>1.00</td>
+<td>0.02</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>111.45</td><td>1.07</td>
-<td class="best">35.56</td><td>0.98</td></tr>
+<td>4.46</td><td>1.05</td>
+<td class="best">0.01</td><td>0.71</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td>141.24</td><td>1.35</td>
-<td>60.35</td><td>1.66</td></tr>
+<td>5.50</td><td>1.29</td>
+<td>0.03</td><td>1.55</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>2,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>665.61</td><td>1.00</td>
-<td>698.85</td><td>1.00</td></tr>
+<td>26.81</td><td>1.00</td>
+<td>32.07</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td class="best">654.34</td><td>0.98</td>
-<td class="best">692.09</td><td>0.99</td></tr>
+<td class="best">22.48</td><td>0.84</td>
+<td class="best">32.07</td><td>1.00</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td>737.67</td><td>1.11</td>
-<td>747.84</td><td>1.07</td></tr>
+<td>28.67</td><td>1.07</td>
+<td>32.08</td><td>1.00</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>10,000 workers &times; 200 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>2,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>10 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>2,599.44</td><td>1.00</td>
-<td class="best">3,282.01</td><td>1.00</td></tr>
+<td>89.71</td><td>1.00</td>
+<td class="best">160.25</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td class="best">2,590.78</td><td>1.00</td>
-<td>3,293.13</td><td>1.00</td></tr>
+<td class="best">85.38</td><td>0.95</td>
+<td>160.25</td><td>1.00</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td>2,762.14</td><td>1.06</td>
-<td>3,316.58</td><td>1.01</td></tr>
+<td>90.25</td><td>1.01</td>
+<td>160.26</td><td>1.00</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>1,000,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td class="best">28.59</td><td>1.00</td>
-<td>0.33</td><td>1.00</td></tr>
+<td class="best">5.09</td><td>1.00</td>
+<td>0.32</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>34.86</td><td>1.22</td>
-<td class="best">0.30</td><td>0.90</td></tr>
+<td>5.42</td><td>1.06</td>
+<td class="best">0.29</td><td>0.91</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td>37.68</td><td>1.32</td>
-<td>0.52</td><td>1.58</td></tr>
+<td>6.43</td><td>1.26</td>
+<td>0.64</td><td>2.01</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>1,000,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>281.47</td><td>1.00</td>
-<td>321.30</td><td>1.00</td></tr>
+<td>34.16</td><td>1.00</td>
+<td class="best">32.55</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>253.03</td><td>0.90</td>
-<td class="best">321.11</td><td>1.00</td></tr>
+<td class="best">32.64</td><td>0.96</td>
+<td>32.57</td><td>1.00</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td class="best">248.10</td><td>0.88</td>
-<td>321.49</td><td>1.00</td></tr>
+<td>34.13</td><td>1.00</td>
+<td>32.93</td><td>1.01</td></tr>
 </tbody></table></div></section>
 <section>
-<h3>100 workers &times; 10,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
-<p>1,000,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<h3>100 workers &times; 1,000 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
 <th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
 <tbody>
 <tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
 <td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
-<td>1,407.54</td><td>1.00</td>
-<td class="best">1,603.09</td><td>1.00</td></tr>
+<td class="best">131.76</td><td>1.00</td>
+<td class="best">160.87</td><td>1.00</td></tr>
 <tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
 <td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
-<td>1,394.18</td><td>0.99</td>
-<td>1,603.16</td><td>1.00</td></tr>
+<td>140.45</td><td>1.07</td>
+<td>160.88</td><td>1.00</td></tr>
 <tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
 <td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
-<td class="best">1,327.50</td><td>0.94</td>
-<td>1,603.51</td><td>1.00</td></tr>
+<td>138.19</td><td>1.05</td>
+<td>161.34</td><td>1.00</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 0 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td class="best">4.64</td><td>1.00</td>
+<td>3.15</td><td>1.00</td></tr>
+<tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td>5.13</td><td>1.11</td>
+<td class="best">2.75</td><td>0.87</td></tr>
+<tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
+<td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
+<td>5.85</td><td>1.26</td>
+<td>5.41</td><td>1.72</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 1 GUID reversal per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>42.39</td><td>1.00</td>
+<td>36.58</td><td>1.00</td></tr>
+<tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td class="best">38.02</td><td>0.90</td>
+<td class="best">36.35</td><td>0.99</td></tr>
+<tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
+<td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
+<td>46.14</td><td>1.09</td>
+<td>39.69</td><td>1.08</td></tr>
+</tbody></table></div></section>
+<section>
+<h3>1,000 workers &times; 100 keys &middot; <code>NewStringPerLock = false</code> (reused key strings)</h3>
+<p>100,000 total acquisitions &middot; 5 GUID reversals per acquisition</p>
+<div><table>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
+<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<tbody>
+<tr class="featured"><th scope="row">StripedAsyncKeyedLocker</th>
+<td><a href="https://www.nuget.org/packages/AsyncKeyedLock/9.0.0">9.0.0</a></td>
+<td>103.92</td><td>1.00</td>
+<td>165.11</td><td>1.00</td></tr>
+<tr><th scope="row">KeyedSemaphoresCollection from Keyed Semaphores</th>
+<td><a href="https://www.nuget.org/packages/KeyedSemaphores/7.0.0">7.0.0</a></td>
+<td class="best">101.11</td><td>0.97</td>
+<td class="best">164.78</td><td>1.00</td></tr>
+<tr><th scope="row">StripedAsyncLock from AsyncUtilities</th>
+<td><a href="https://www.nuget.org/packages/AsyncUtilities/1.1.1">1.1.1</a></td>
+<td>105.98</td><td>1.02</td>
+<td>168.78</td><td>1.02</td></tr>
 </tbody></table></div></section>
 </html>
