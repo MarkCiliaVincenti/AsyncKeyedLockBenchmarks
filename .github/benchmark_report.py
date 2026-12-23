@@ -58,7 +58,7 @@ for path in reports.glob("*/*-report-full-compressed.json"):
             raise SystemExit(f"Missing or duplicate benchmarks in {path} for NewStringPerLock={mode}")
         params = parse_qs(results[0]["Parameters"])
         keys, workers = map(int, params["Setting"][0].strip("()").split(","))
-        workload = (strategy, keys, workers, int(params["GuidReversals"][0]), mode)
+        workload = (strategy, workers, keys, int(params["GuidReversals"][0]), mode)
         if workload in groups:
             raise SystemExit(f"Duplicate workload in {path}")
         for row in results:
@@ -68,8 +68,8 @@ for path in reports.glob("*/*-report-full-compressed.json"):
             row["MethodTitle"] = row["MethodTitle"].strip("'")
         groups[workload] = results, versions
 
-expected = {(strategy, keys, workers, n, fresh) for strategy in strategies
-            for keys, workers in [(200, 100), (200, 10000), (10000, 100)]
+expected = {(strategy, workers, keys, n, fresh) for strategy in strategies
+            for keys, workers in [(100000, 1), (10000, 10), (1000, 100), (100, 1000)]
             for n in [0, 1, 5] for fresh in key_modes[strategy]}
 if groups.keys() != expected:
     raise SystemExit(f"Unexpected or missing workloads: {groups.keys() ^ expected}")
@@ -117,14 +117,14 @@ Lower is better. Green marks the lowest time and allocations.</p>
 """]
 
 current_strategy = None
-for (strategy, keys, workers, reversals, fresh), (rows, versions) in sorted(groups.items()):
+for (strategy, workers, keys, reversals, fresh), (rows, versions) in sorted(groups.items()):
     title, baseline_method, _ = strategies[strategy]
     baseline = next(row for row in rows if row["Method"] == baseline_method)
     if strategy != current_strategy:
         current_strategy = strategy
         page.append(f'<h2 id="{strategy}">{title}</h2><p>Baseline &middot; {escape(baseline["MethodTitle"])}</p>')
     page.append(f"""<section>
-<h3>{workers:,} workers &times; {keys:,} keys &middot; <code>NewStringPerLock = {fresh.lower()}</code> ({'new string per acquisition' if fresh == 'True' else 'reused key strings'})</h3>
+<h3>{workers:,} worker{'s' if workers != 1 else ''} &times; {keys:,} keys &middot; <code>NewStringPerLock = {fresh.lower()}</code> ({'new string per acquisition' if fresh == 'True' else 'reused key strings'})</h3>
 <p>{workers * keys:,} total acquisitions &middot; {reversals} GUID reversal{'s' if reversals != 1 else ''} per acquisition</p>
 <div><table>
 <thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>

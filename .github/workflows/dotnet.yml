@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         reversals: [0, 1, 5]
-        setting: ['(200, 100)', '(200, 10000)', '(10000, 100)']
+        setting: ['(100000, 1)', '(10000, 10)', '(1000, 100)', '(100, 1000)']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
