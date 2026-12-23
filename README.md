@@ -4,14 +4,14 @@ The `comparison` branch benchmarks `AsyncKeyedLocker<string>` with pooling and `
 
 ## How the benchmarks work
 
-Each worker acquires every key once. Workers start in pairs on the same key and visit the remaining keys in a reproducible shuffled order. The first lock holders wait until every worker has attempted its first acquisition. The single-worker case skips this wait and measures uncontended acquisitions.
+Each worker acquires every key once, for a total of 100,000 acquisitions per batch. With one worker there is no contention. With multiple workers, pairs start on the same key and visit the remaining keys in a reproducible shuffled order. The first lock holders wait until every worker has attempted its first acquisition.
 
 | Distinct keys | Concurrent workers | Total acquisitions |
 | ---: | ---: | ---: |
-| 200 | 100 | 20,000 |
-| 200 | 10,000 | 2,000,000 |
-| 10,000 | 100 | 1,000,000 |
 | 100,000 | 1 | 100,000 |
+| 10,000 | 10 | 100,000 |
+| 1,000 | 100 | 100,000 |
+| 100 | 1,000 | 100,000 |
 
 Each configuration runs with 0, 1 and 5 deterministic GUID string reversals inside each acquisition. With `NewStringPerLock` set to `false`, workers reuse the key strings. With it set to `true`, they allocate a new string with the same value before each acquisition.
 
