@@ -4,6 +4,7 @@ using Dao.IndividualLock;
 using KeyedSemaphores;
 using NeoSmart.Synchronization;
 using Stl.Locking;
+using System.Runtime.CompilerServices;
 
 namespace AsyncKeyedLockBenchmarks
 {
@@ -23,7 +24,7 @@ namespace AsyncKeyedLockBenchmarks
         [GlobalSetup(Target = nameof(AsyncKeyedLock))]
         public void SetupAsyncKeyedLock()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunKeyedWorker, NewStringPerLock);
             _locker = new AsyncKeyedLocker<string>(o =>
             {
                 o.PoolSize = Setting.NumberOfLocks;
@@ -32,98 +33,233 @@ namespace AsyncKeyedLockBenchmarks
         }
 
         [Benchmark(Baseline = true, Description = "AsyncKeyedLocker with pooling")]
-        public Task AsyncKeyedLock() => Workload.Run(key => _locker.LockAsync(key));
+        public ValueTask AsyncKeyedLock() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunKeyedWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _locker.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(AsyncKeyedLockNoPooling))]
         public void SetupAsyncKeyedLockNoPooling()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunKeyedWorker, NewStringPerLock);
             _locker = new AsyncKeyedLocker<string>(o => o.PoolSize = 0,
                 Environment.ProcessorCount, Setting.NumberOfLocks, EqualityComparer<string>.Default);
         }
 
         [Benchmark(Description = "AsyncKeyedLocker without pooling")]
-        public Task AsyncKeyedLockNoPooling() => Workload.Run(key => _locker.LockAsync(key));
+        public ValueTask AsyncKeyedLockNoPooling() => Workload.Run();
 
         [GlobalSetup(Target = nameof(AsyncDuplicateLock))]
         public void SetupAsyncDuplicateLock()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunAsyncDuplicateLockWorker, NewStringPerLock);
             _duplicateLock = new();
         }
 
         [Benchmark(Description = "AsyncDuplicateLock, Stephen Cleary's SO solution")]
-        public Task AsyncDuplicateLock() => Workload.Run(key => AsValueTask(_duplicateLock.LockAsync(key)));
+        public ValueTask AsyncDuplicateLock() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunAsyncDuplicateLockWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _duplicateLock.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(TheodorZoulias))]
         public void SetupTheodorZoulias()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunTheodorZouliasWorker, NewStringPerLock);
             _theodorZoulias = new();
         }
 
         [Benchmark(Description = "AsyncDuplicateLock, Theodor Zoulias' SO solution")]
-        public Task TheodorZoulias() => Workload.Run(key => _theodorZoulias.LockAsync(key));
+        public ValueTask TheodorZoulias() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunTheodorZouliasWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _theodorZoulias.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(AsyncKeyLock))]
         public void SetupAsyncKeyLock()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunAsyncKeyLockWorker, NewStringPerLock);
             _asyncKeyLock = new(Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "AsyncKeyLock by usercode")]
-        public Task AsyncKeyLock() => Workload.Run(key => AsValueTask(_asyncKeyLock.WriterLockAsync(key)));
+        public ValueTask AsyncKeyLock() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunAsyncKeyLockWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _asyncKeyLock.WriterLockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(AsyncKeyLockFromImageSharpWeb))]
         public void SetupAsyncKeyLockFromImageSharpWeb()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunImageSharpWorker, NewStringPerLock);
             _imageSharp = new(Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "AsyncKeyLock from ImageSharp.Web")]
-        public Task AsyncKeyLockFromImageSharpWeb() => Workload.Run(key => AsValueTask(_imageSharp.LockAsync(key)));
+        public ValueTask AsyncKeyLockFromImageSharpWeb() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunImageSharpWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _imageSharp.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(DaoIndividualLock))]
         public void SetupDaoIndividualLock()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunDaoIndividualLockWorker, NewStringPerLock);
             _individualLocks = new();
         }
 
         [Benchmark(Description = "Dao.IndividualLock")]
-        public Task DaoIndividualLock() => Workload.Run(key => AsValueTask(_individualLocks.LockAsync(key)));
+        public ValueTask DaoIndividualLock() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunDaoIndividualLockWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _individualLocks.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(KeyedSemaphoresDictionary))]
         public void SetupKeyedSemaphoresDictionary()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunKeyedSemaphoresDictionaryWorker, NewStringPerLock);
             _semaphoreDictionary = new(Environment.ProcessorCount, Setting.NumberOfLocks,
                 EqualityComparer<string>.Default, TimeSpan.Zero);
         }
 
         [Benchmark(Description = "KeyedSemaphoresDictionary from Keyed Semaphores")]
-        public Task KeyedSemaphoresDictionary() => Workload.Run(key => _semaphoreDictionary.LockAsync(key));
+        public ValueTask KeyedSemaphoresDictionary() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunKeyedSemaphoresDictionaryWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _semaphoreDictionary.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(NeoSmart))]
         public void SetupNeoSmart()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunNeoSmartWorker, NewStringPerLock);
         }
 
         [Benchmark(Description = "NeoSmart.Synchronization")]
-        public Task NeoSmart() => Workload.Run(key => AsValueTask(ScopedMutex.CreateAsync(key)));
+        public ValueTask NeoSmart() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunNeoSmartWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await ScopedMutex.CreateAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(StlFusionAsyncLockSet))]
         public void SetupStlFusionAsyncLockSet()
         {
-            Workload = new(Setting, GuidReversals, NewStringPerLock);
+            Workload = new(Setting, GuidReversals, RunStlFusionAsyncLockSetWorker, NewStringPerLock);
             _lockSet = new(LockReentryMode.Unchecked, Environment.ProcessorCount, Setting.NumberOfLocks);
         }
 
         [Benchmark(Description = "Stl.Fusion.AsyncLockSet")]
-        public Task StlFusionAsyncLockSet() => Workload.Run(key => _lockSet.Lock(key));
+        public ValueTask StlFusionAsyncLockSet() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunStlFusionAsyncLockSetWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _lockSet.Lock(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalCleanup]
         public void Cleanup()

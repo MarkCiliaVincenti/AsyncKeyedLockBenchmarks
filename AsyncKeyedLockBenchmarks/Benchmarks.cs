@@ -19,7 +19,5 @@ namespace AsyncKeyedLockBenchmarks
         [Params(0, 1, 5)] public int GuidReversals { get; set; }
 
         private protected BenchmarkWorkload Workload { get; set; } = null!;
-
-        protected static ValueTask<T> AsValueTask<T>(Task<T> task) => new(task);
     }
 }

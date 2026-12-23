@@ -10,6 +10,8 @@
 
 Each worker acquires every key once. Workers start in pairs on the same key and visit the remaining keys in a reproducible shuffled order. The three workloads use 200 keys with 100 or 10,000 workers and 10,000 keys with 100 workers.
 
+The first lock holders wait until every worker has attempted its first acquisition. Each worker awaits the library's native lock method directly and uses `PoolingAsyncValueTaskMethodBuilder` to reduce allocations from the benchmark itself. BenchmarkDotNet measures the full batch, including starting the workers and waiting for them to finish. Setup prepares the key sequences and allocates the worker array once.
+
 Nine parallel GitHub Actions jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job runs the two strategies sequentially on the same VM. Dictionary benchmarks test both reused and newly allocated key strings. Striped benchmarks always reuse key strings. Each job runs 20 dictionary cases followed by 3 striped cases.
 
 Each table uses its first row as the time and allocation baseline (1.00). Compare ratios within a table because each strategy has its own baseline. Blue rows identify AsyncKeyedLock implementations. The Version column links to the resolved NuGet package. The two Stack Overflow implementations use local source.
