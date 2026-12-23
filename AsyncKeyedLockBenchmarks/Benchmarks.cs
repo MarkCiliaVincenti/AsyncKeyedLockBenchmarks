@@ -2,7 +2,7 @@ using AsyncKeyedLock;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Jobs;
-using DeterministicGuids;
+using System.Runtime.CompilerServices;
 
 namespace AsyncKeyedLockBenchmarks
 {
@@ -44,7 +44,6 @@ namespace AsyncKeyedLockBenchmarks
             }
         }
 
-
         [ParamsSource(nameof(Configurations))]
         public (int NumberOfLocks, int Contention) Setting { get; set; }
         public (int NumberOfLocks, int Contention)[] Configurations { get; } =
@@ -58,72 +57,44 @@ namespace AsyncKeyedLockBenchmarks
         [Params(0, 1, 5)] public int GuidReversals { get; set; }
         [Params(false, true)] public bool NewStringPerLock { get; set; }
 
-        private string[][] _workerKeys = null!;
+        private BenchmarkWorkload Workload { get; set; } = null!;
         private AsyncKeyedLocker<string> _locker = null!;
         private StripedAsyncKeyedLocker<string> _stripedLocker = null!;
 
-        private void PrepareKeys()
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunKeyedWorker(string[] keys, Task start)
         {
-            var (numberOfLocks, contention) = Setting;
-            var keys = Enumerable.Range(0, numberOfLocks).Select(i => i.ToString()).ToArray();
-            var random = new Random(42);
-            _workerKeys = new string[contention][];
-
-            for (int worker = 0; worker < contention; worker++)
+            for (int i = 0; i < keys.Length; i++)
             {
-                // Start in pairs on the same key, then visit every other key in a
-                // reproducible order independent of the locker and package version.
-                var order = (string[])keys.Clone();
-                int first = worker / 2 % numberOfLocks;
-                (order[0], order[first]) = (order[first], order[0]);
-                random.Shuffle(order.AsSpan(1));
-                _workerKeys[worker] = order;
-            }
-        }
-
-        private void Operation()
-        {
-            for (int i = 0; i < GuidReversals; i++)
-            {
-                var guid = DeterministicGuid.Create(DeterministicGuid.Namespaces.Events, i.ToString());
-                var reversed = new string(guid.ToString().Reverse().ToArray());
-                GC.KeepAlive(reversed);
-            }
-        }
-
-        private Task RunTests<TReleaser>(Func<string, ValueTask<TReleaser>> acquire)
-            where TReleaser : IDisposable
-        {
-            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var workers = new Task[_workerKeys.Length];
-            for (int i = 0; i < workers.Length; i++)
-            {
-                workers[i] = RunWorker(_workerKeys[i]);
-            }
-
-            // Every worker has attempted its first lock. Release the holders together.
-            start.SetResult();
-            return Task.WhenAll(workers);
-
-            async Task RunWorker(string[] keys)
-            {
-                for (int i = 0; i < keys.Length; i++)
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _locker.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
                 {
-                    var key = NewStringPerLock ? new string(keys[i].AsSpan()) : keys[i];
-                    using var releaser = await acquire(key).ConfigureAwait(false);
-                    if (i == 0)
-                    {
-                        await start.Task.ConfigureAwait(false);
-                    }
-                    Operation();
+                    await start.ConfigureAwait(false);
                 }
+                Workload.Operation();
+            }
+        }
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunStripedWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _stripedLocker.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
             }
         }
 
         [GlobalSetup(Target = nameof(AsyncKeyedLock))]
         public void SetupAsyncKeyedLock()
         {
-            PrepareKeys();
+            Workload = new(Setting, GuidReversals, RunKeyedWorker, NewStringPerLock);
             _locker = new AsyncKeyedLocker<string>(o =>
             {
                 o.PoolSize = Setting.NumberOfLocks;
@@ -132,38 +103,38 @@ namespace AsyncKeyedLockBenchmarks
         }
 
         [Benchmark(Description = "AsyncKeyedLocker with pooling")]
-        public Task AsyncKeyedLock() => RunTests(key => _locker.LockAsync(key));
+        public ValueTask AsyncKeyedLock() => Workload.Run();
 
         [GlobalSetup(Target = nameof(AsyncKeyedLockDefaultSettings))]
         public void SetupAsyncKeyedLockDefaultSettings()
         {
-            PrepareKeys();
+            Workload = new(Setting, GuidReversals, RunKeyedWorker, NewStringPerLock);
             _locker = new AsyncKeyedLocker<string>();
         }
 
         //[Benchmark(Description = "AsyncKeyedLocker with default settings")]
-        public Task AsyncKeyedLockDefaultSettings() => RunTests(key => _locker.LockAsync(key));
+        public ValueTask AsyncKeyedLockDefaultSettings() => Workload.Run();
 
         [GlobalSetup(Target = nameof(AsyncKeyedLockNoPooling))]
         public void SetupAsyncKeyedLockNoPooling()
         {
-            PrepareKeys();
+            Workload = new(Setting, GuidReversals, RunKeyedWorker, NewStringPerLock);
             _locker = new AsyncKeyedLocker<string>(o => o.PoolSize = 0,
                 Environment.ProcessorCount, Setting.NumberOfLocks);
         }
 
         //[Benchmark(Description = "AsyncKeyedLocker without pooling")]
-        public Task AsyncKeyedLockNoPooling() => RunTests(key => _locker.LockAsync(key));
+        public ValueTask AsyncKeyedLockNoPooling() => Workload.Run();
 
         [GlobalSetup(Target = nameof(StripedAsyncKeyedLock))]
         public void SetupStripedAsyncKeyedLock()
         {
-            PrepareKeys();
+            Workload = new(Setting, GuidReversals, RunStripedWorker, NewStringPerLock);
             _stripedLocker = new StripedAsyncKeyedLocker<string>(Setting.NumberOfLocks, 1);
         }
 
         [Benchmark(Description = "StripedAsyncKeyedLocker")]
-        public Task StripedAsyncKeyedLock() => RunTests(key => _stripedLocker.LockAsync(key));
+        public ValueTask StripedAsyncKeyedLock() => Workload.Run();
 
         [GlobalCleanup]
         public void Cleanup()

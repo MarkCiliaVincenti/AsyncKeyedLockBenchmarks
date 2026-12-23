@@ -1,25 +1,30 @@
-# Benchmarks for the AsyncKeyedLock library
-This is a project to help benchmark the [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock) library against other competing solutions. We are testing with 3 separate parameters:
+# Comparing AsyncKeyedLock versions
 
-1. Number of locks: 200 and 10000
-2. Contention: 100 and 10000
-3. GUID reversals (to simulate some load): 0, 1 and 5
+The `comparison` branch benchmarks `AsyncKeyedLocker<string>` with pooling and `StripedAsyncKeyedLocker<string>` across multiple versions of [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock). For comparisons with other libraries, see the [published benchmarks](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/).
 
-When looking at the benchmarks, please ignore all values for 10k locks with 10k contention: they are dummy tests and don't actually run.
+## How the benchmarks work
 
-## Solutions tested
-1. AsyncKeyedLocker with pooling (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-2. AsyncKeyedLocker without pooling (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-3. StripedAsyncKeyedLocker (from [AsyncKeyedLock](https://github.com/MarkCiliaVincenti/AsyncKeyedLock))
-4. AsyncKeyLock from [ImageSharp.Web](https://github.com/SixLabors/ImageSharp.Web)
-5. [AsyncKeyLock](https://github.com/usercode/AsyncKeyLock) by usercode
-6. KeyedSemaphoresCollection from [Keyed Semaphores](https://github.com/amoerie/keyed-semaphores), similar to StripedAsyncKeyedLocker
-8. KeyedSemaphoresDictionary from [Keyed Semaphores](https://github.com/amoerie/keyed-semaphores), similar to AsyncKeyedLocker without pooling
-10. AsyncDuplicateLock from [Stephen Cleary's StackOverflow solution](https://stackoverflow.com/a/31194647)
-11. AsyncDuplicateLock from [Theodor Zoulias' improvement over #8](https://stackoverflow.com/a/65256155)
-12. StripedAsyncLock from [AsyncUtilities](https://github.com/i3arnon/AsyncUtilities), similar to StripedAsyncKeyedLocker
+Each worker acquires every key once. Workers start in pairs on the same key and visit the remaining keys in a reproducible shuffled order. The first lock holders wait until every worker has attempted its first acquisition. The single-worker case skips this wait and measures uncontended acquisitions.
 
-## Results
-The [benchmark results](https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/workflows/dotnet.yml) can be found in our actions as they run in Github Actions, in a fully transparent fashion.
+| Distinct keys | Concurrent workers | Total acquisitions |
+| ---: | ---: | ---: |
+| 200 | 100 | 20,000 |
+| 200 | 10,000 | 2,000,000 |
+| 10,000 | 100 | 1,000,000 |
+| 100,000 | 1 | 100,000 |
 
-There are also some [graphical comparisons over time](https://markciliavincenti.github.io/AsyncKeyedLockBenchmarks/dev/bench/).
+Each configuration runs with 0, 1 and 5 deterministic GUID string reversals inside each acquisition. With `NewStringPerLock` set to `false`, workers reuse the key strings. With it set to `true`, they allocate a new string with the same value before each acquisition.
+
+Setup prepares the key sequences and allocates the worker array. BenchmarkDotNet measures the whole batch, including starting the workers and waiting for them to finish. Each worker calls its locker directly and uses `PoolingAsyncValueTaskMethodBuilder` to reduce allocations from the benchmark itself.
+
+## Running the comparison
+
+Set the package versions in [Benchmarks.cs](AsyncKeyedLockBenchmarks/Benchmarks.cs). The first version is the baseline. Keep the default version in [the project file](AsyncKeyedLockBenchmarks/AsyncKeyedLockBenchmarks.csproj) aligned with it.
+
+Pushing to `comparison` runs the [comparison workflow](.github/workflows/comparison.yml). Each combination of GUID reversals and string allocation gets its own runner. Compare versions within the same workload because runners can differ. The reports are available as [workflow artifacts](https://github.com/MarkCiliaVincenti/AsyncKeyedLockBenchmarks/actions/workflows/comparison.yml).
+
+To run the comparison locally with the .NET 11 SDK, run the following command from the repository root.
+
+```sh
+dotnet run --project AsyncKeyedLockBenchmarks -c Release
+```
