@@ -1,5 +1,6 @@
 using AsyncKeyedLock;
 using BenchmarkDotNet.Attributes;
+using CryptoHives.Foundation.Threading.Async.Pooled;
 using Dao.IndividualLock;
 using KeyedSemaphores;
 using NeoSmart.Synchronization;
@@ -15,6 +16,7 @@ namespace AsyncKeyedLockBenchmarks
         private AsyncKeyedLocker<string> _locker = null!;
         private SixLabors.ImageSharp.Web.Synchronization.AsyncKeyLock<string> _imageSharp = null!;
         private AsyncKeyLock.AsyncLock<string> _asyncKeyLock = null!;
+        private AsyncKeyedLock<string> _cryptoHives = null!;
         private KeyedSemaphoresDictionary<string> _semaphoreDictionary = null!;
         private AsyncDuplicateLock _duplicateLock = null!;
         private TheodorZoulias _theodorZoulias = null!;
@@ -60,6 +62,31 @@ namespace AsyncKeyedLockBenchmarks
 
         [Benchmark(Description = "AsyncKeyedLocker without pooling")]
         public ValueTask AsyncKeyedLockNoPooling() => Workload.Run();
+
+        [GlobalSetup(Target = nameof(CryptoHivesAsyncKeyedLock))]
+        public void SetupCryptoHivesAsyncKeyedLock()
+        {
+            Workload = new(Setting, GuidReversals, RunCryptoHivesWorker, NewStringPerLock);
+            _cryptoHives = new(maxIdleEntries: Setting.NumberOfLocks);
+        }
+
+        [Benchmark(Description = "AsyncKeyedLock from CryptoHives.Threading")]
+        public ValueTask CryptoHivesAsyncKeyedLock() => Workload.Run();
+
+        [AsyncMethodBuilder(typeof(PoolingAsyncValueTaskMethodBuilder))]
+        private async ValueTask RunCryptoHivesWorker(string[] keys, Task start)
+        {
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var key = Workload.GetKey(keys[i]);
+                using var releaser = await _cryptoHives.LockAsync(key).ConfigureAwait(false);
+                if (i == 0)
+                {
+                    await start.ConfigureAwait(false);
+                }
+                Workload.Operation();
+            }
+        }
 
         [GlobalSetup(Target = nameof(AsyncDuplicateLock))]
         public void SetupAsyncDuplicateLock()
