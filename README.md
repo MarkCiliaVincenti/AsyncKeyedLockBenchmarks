@@ -8,11 +8,18 @@
 
 ## How the benchmarks run
 
-Each worker acquires every key once. Workers start in pairs on the same key and visit the remaining keys in a reproducible shuffled order. The three workloads use 200 keys with 100 or 10,000 workers and 10,000 keys with 100 workers.
+Each worker acquires every key once, for a total of 100,000 acquisitions per batch. With one worker there is no contention. With multiple workers, pairs start on the same key and visit the remaining keys in a reproducible shuffled order. The first lock holders wait until every worker has attempted its first acquisition.
 
-The first lock holders wait until every worker has attempted its first acquisition. Each worker awaits the library's native lock method directly and uses `PoolingAsyncValueTaskMethodBuilder` to reduce allocations from the benchmark itself. BenchmarkDotNet measures the full batch, including starting the workers and waiting for them to finish. Setup prepares the key sequences and allocates the worker array once.
+| Distinct keys | Concurrent workers | Total acquisitions |
+| ---: | ---: | ---: |
+| 100,000 | 1 | 100,000 |
+| 10,000 | 10 | 100,000 |
+| 1,000 | 100 | 100,000 |
+| 100 | 1,000 | 100,000 |
 
-Nine parallel GitHub Actions jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job runs the two strategies sequentially on the same VM. Dictionary benchmarks test both reused and newly allocated key strings. Striped benchmarks always reuse key strings. Each job runs 22 dictionary cases followed by 4 striped-suite cases. A tenth job runs the uncontended benchmarks.
+Each worker awaits the library's native lock method directly and uses `PoolingAsyncValueTaskMethodBuilder` to reduce allocations from the benchmark itself. BenchmarkDotNet measures the full batch, including starting the workers and waiting for them to finish. Setup prepares the key sequences and allocates the worker array once.
+
+Twelve parallel GitHub Actions jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job runs the two strategies sequentially on the same VM. Dictionary benchmarks test both reused and newly allocated key strings. Striped benchmarks always reuse key strings. Each job runs 22 dictionary cases followed by 4 striped-suite cases. A thirteenth job runs the uncontended benchmarks.
 
 Each table uses its first row as the time and allocation baseline (1.00). Compare ratios within a table because each strategy has its own baseline. Blue rows identify AsyncKeyedLock implementations. The Version column links to the resolved NuGet package. The two Stack Overflow implementations use local source.
 
