@@ -12,9 +12,13 @@ Each worker acquires every key once. Workers start in pairs on the same key and 
 
 The first lock holders wait until every worker has attempted its first acquisition. Each worker awaits the library's native lock method directly and uses `PoolingAsyncValueTaskMethodBuilder` to reduce allocations from the benchmark itself. BenchmarkDotNet measures the full batch, including starting the workers and waiting for them to finish. Setup prepares the key sequences and allocates the worker array once.
 
-Nine parallel GitHub Actions jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job runs the two strategies sequentially on the same VM. Dictionary benchmarks test both reused and newly allocated key strings. Striped benchmarks always reuse key strings. Each job runs 22 dictionary cases followed by 4 striped-suite cases.
+Nine parallel GitHub Actions jobs cover these workloads with 0, 1 or 5 GUID reversals per acquisition. Each job runs the two strategies sequentially on the same VM. Dictionary benchmarks test both reused and newly allocated key strings. Striped benchmarks always reuse key strings. Each job runs 22 dictionary cases followed by 4 striped-suite cases. A tenth job runs the uncontended benchmarks.
 
 Each table uses its first row as the time and allocation baseline (1.00). Compare ratios within a table because each strategy has its own baseline. Blue rows identify AsyncKeyedLock implementations. The Version column links to the resolved NuGet package. The two Stack Overflow implementations use local source.
+
+## Uncontended
+
+A single caller repeatedly acquires and releases one key that nobody else holds, with no work under the lock. This isolates the cost of the lock itself. The table covers every implementation listed below, both dictionary-based and striped, and reports time and allocations per acquire and release. The baseline is **AsyncKeyedLocker with pooling**.
 
 ## Dictionary-based locks
 

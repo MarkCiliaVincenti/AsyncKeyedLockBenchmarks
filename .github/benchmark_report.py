@@ -31,9 +31,13 @@ strategies = {
     "DictionaryBenchmarks": ("Dictionary-based locks", "AsyncKeyedLock", packages.keys() - striped),
     # The CryptoHives per-key lock is also compared against the striped implementations.
     "StripingBenchmarks": ("Lock striping", "StripedAsyncKeyedLock", striped | {"CryptoHivesAsyncKeyedLock"}),
+    "UncontendedBenchmarks": ("Uncontended", "AsyncKeyedLock", packages.keys()),
 }
 
-key_modes = {"DictionaryBenchmarks": ("False", "True"), "StripingBenchmarks": ("False",)}
+key_modes = {"DictionaryBenchmarks": ("False", "True"), "StripingBenchmarks": ("False",),
+             "UncontendedBenchmarks": ("False",)}
+# Uncontended benchmarks have no parameters: one caller, one key and no work under the lock.
+uncontended = ("UncontendedBenchmarks", 1, 1, 0, "False")
 
 for path in reports.glob("*/*-report-full-compressed.json"):
     manifest = json.loads(path.with_name("packages.json").read_bytes())
@@ -59,8 +63,11 @@ for path in reports.glob("*/*-report-full-compressed.json"):
         if len(results) != len(methods) or {r["Method"] for r in results} != methods:
             raise SystemExit(f"Missing or duplicate benchmarks in {path} for NewStringPerLock={mode}")
         params = parse_qs(results[0]["Parameters"])
-        keys, workers = map(int, params["Setting"][0].strip("()").split(","))
-        workload = (strategy, keys, workers, int(params["GuidReversals"][0]), mode)
+        if strategy == "UncontendedBenchmarks":
+            workload = uncontended
+        else:
+            keys, workers = map(int, params["Setting"][0].strip("()").split(","))
+            workload = (strategy, keys, workers, int(params["GuidReversals"][0]), mode)
         if workload in groups:
             raise SystemExit(f"Duplicate workload in {path}")
         for row in results:
@@ -70,7 +77,8 @@ for path in reports.glob("*/*-report-full-compressed.json"):
             row["MethodTitle"] = row["MethodTitle"].strip("'")
         groups[workload] = results, versions
 
-expected = {(strategy, keys, workers, n, fresh) for strategy in strategies
+expected = {uncontended} | {(strategy, keys, workers, n, fresh)
+            for strategy in ("DictionaryBenchmarks", "StripingBenchmarks")
             for keys, workers in [(200, 100), (200, 10000), (10000, 100)]
             for n in [0, 1, 5] for fresh in key_modes[strategy]}
 if groups.keys() != expected:
@@ -112,7 +120,8 @@ page = [header, f"""
 <a href="./history/">History</a> &middot; <a href="{repo}">Source</a>
 <p><a href="#DictionaryBenchmarks">Dictionary-based locks</a> &middot; Each active key has its own lock, so unrelated keys can proceed independently. Tracking entries and cleaning them up costs time and memory, especially when many keys are active. Pooling can reduce allocations.</p>
 <p><a href="#StripingBenchmarks">Lock striping</a> &middot; A key hashes to one of a fixed number of locks. This bounds lock storage and avoids managing per-key entries. Different keys can share a stripe and block one another. More stripes reduce collisions at the cost of more memory. These tests always reuse key strings. The CryptoHives per-key lock is included for comparison.</p>
-<p>Mean time and managed allocations cover the entire workload across all keys.
+<p><a href="#UncontendedBenchmarks">Uncontended</a> &middot; A single caller repeatedly acquires and releases one key that nobody else holds. This isolates the cost of the lock itself, without waiting or thread scheduling. Dictionary-based and striped locks share one table.</p>
+<p>Mean time and managed allocations cover the entire workload across all keys, except in the uncontended table, where they cover one acquire and release.
 Ratios use the first row in each table as the baseline (1.00).
 Blue rows identify the three AsyncKeyedLock implementations.
 Lower is better. Green marks the lowest time and allocations.</p>
@@ -125,12 +134,19 @@ for (strategy, keys, workers, reversals, fresh), (rows, versions) in sorted(grou
     if strategy != current_strategy:
         current_strategy = strategy
         page.append(f'<h2 id="{strategy}">{title}</h2><p>Baseline &middot; {escape(baseline["MethodTitle"])}</p>')
+    if strategy == "UncontendedBenchmarks":
+        heading = """<h3>1 caller &times; 1 key</h3>
+<p>Per acquire and release &middot; no work under the lock</p>"""
+        time_unit, time_scale, size_unit, size_scale, size_digits = "ns", 1, "B", 1, 0
+    else:
+        heading = f"""<h3>{workers:,} workers &times; {keys:,} keys &middot; <code>NewStringPerLock = {fresh.lower()}</code> ({'new string per acquisition' if fresh == 'True' else 'reused key strings'})</h3>
+<p>{workers * keys:,} total acquisitions &middot; {reversals} GUID reversal{'s' if reversals != 1 else ''} per acquisition</p>"""
+        time_unit, time_scale, size_unit, size_scale, size_digits = "ms", 1e6, "MiB", 2**20, 2
     page.append(f"""<section>
-<h3>{workers:,} workers &times; {keys:,} keys &middot; <code>NewStringPerLock = {fresh.lower()}</code> ({'new string per acquisition' if fresh == 'True' else 'reused key strings'})</h3>
-<p>{workers * keys:,} total acquisitions &middot; {reversals} GUID reversal{'s' if reversals != 1 else ''} per acquisition</p>
+{heading}
 <div><table>
-<thead><tr><th>Implementation</th><th>Version</th><th>Mean (ms)</th><th>Time ratio</th>
-<th>Allocated (MiB)</th><th>Allocation ratio</th></tr></thead>
+<thead><tr><th>Implementation</th><th>Version</th><th>Mean ({time_unit})</th><th>Time ratio</th>
+<th>Allocated ({size_unit})</th><th>Allocation ratio</th></tr></thead>
 <tbody>""")
     base_time = baseline["Statistics"]["Mean"]
     base_bytes = baseline["Memory"]["BytesAllocatedPerOperation"]
@@ -150,8 +166,8 @@ for (strategy, keys, workers, reversals, fresh), (rows, versions) in sorted(grou
         alloc_ratio = f"{allocated / base_bytes:.2f}" if base_bytes else "&mdash;"
         page.append(f"""<tr{row_class}><th scope="row">{escape(row["MethodTitle"])}</th>
 <td>{version_cell}</td>
-<td{time_class}>{mean / 1e6:,.2f}</td><td>{mean / base_time:.2f}</td>
-<td{alloc_class}>{allocated / 2**20:,.2f}</td><td>{alloc_ratio}</td></tr>""")
+<td{time_class}>{mean / time_scale:,.2f}</td><td>{mean / base_time:.2f}</td>
+<td{alloc_class}>{allocated / size_scale:,.{size_digits}f}</td><td>{alloc_ratio}</td></tr>""")
     page.append("</tbody></table></div></section>")
 
 # Use the previous Pages commit to distinguish publications, including reruns.

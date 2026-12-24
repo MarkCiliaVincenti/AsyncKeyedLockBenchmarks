@@ -20,6 +20,8 @@ namespace AsyncKeyedLockBenchmarks
     /// </summary>
     [Config(typeof(MemoryConfig))]
     [MemoryDiagnoser]
+    [JsonExporterAttribute.Full]
+    [JsonExporterAttribute.FullCompressed]
     public class UncontendedBenchmarks
     {
         private class MemoryConfig : ManualConfig

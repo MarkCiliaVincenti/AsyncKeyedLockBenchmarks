@@ -42,8 +42,32 @@ jobs:
             AsyncKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/packages.json
           if-no-files-found: error
 
+  uncontended:
+    name: Uncontended
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Run uncontended benchmarks
+        working-directory: AsyncKeyedLockBenchmarks
+        run: >-
+          dotnet run --framework net11.0 --configuration Release --
+          --filter '*UncontendedBenchmarks*'
+      - name: Record resolved package versions
+        working-directory: AsyncKeyedLockBenchmarks
+        run: dotnet list package --no-restore --format json > BenchmarkDotNet.Artifacts/results/packages.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-uncontended
+          path: |
+            AsyncKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/*-report-full-compressed.json
+            AsyncKeyedLockBenchmarks/BenchmarkDotNet.Artifacts/results/packages.json
+          if-no-files-found: error
+
   publish:
-    needs: benchmark
+    needs: [benchmark, uncontended]
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
